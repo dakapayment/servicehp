@@ -139,6 +139,14 @@
             <span id="sidebarLcdStockBadge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-blue-100 text-royal-700">44</span>
           </button>
 
+          <button onclick="switchTab('hutang')" id="nav-hutang" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all border border-transparent cursor-pointer">
+            <div class="flex items-center gap-3">
+              <i data-lucide="book-open-check" class="w-5 h-5"></i>
+              <span>Hutang Piutang</span>
+            </div>
+            <span id="sidebarHutangBadge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-700">0</span>
+          </button>
+
           <div class="pt-4 mt-4 border-t border-slate-100">
             <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Integrasi & Sistem</p>
             <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all border border-transparent cursor-pointer">
@@ -535,6 +543,149 @@
               </div>
             </div>
 
+          </div>
+        </section>
+
+        <!-- =========================================================
+             TAB 3B: HUTANG PIUTANG (CATAT HUTANG & PIUTANG)
+             ========================================================= -->
+        <section id="tab-hutang" class="hidden space-y-6">
+          <!-- Header Banner DAKA Ecosystem Hutang Piutang -->
+          <div class="bg-gradient-to-r from-[#0f172a] via-[#1e3a8a] to-[#1565c0] rounded-2xl p-6 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold uppercase tracking-wider mb-2">
+                <i data-lucide="wallet-cards" class="w-3.5 h-3.5"></i> DAKA ECOSYSTEM — Catatan Hutang & Piutang
+              </div>
+              <h3 class="text-xl font-extrabold tracking-tight">Manajemen Buku Kas Hutang & Piutang</h3>
+              <p class="text-xs text-blue-100 mt-1">Catat bon servis HP, ambil LCD konter, cicilan pembayaran, dan pengingat WhatsApp otomatis</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="exportHutangCsv()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer">
+                <i data-lucide="download" class="w-4 h-4"></i> Export CSV
+              </button>
+            </div>
+          </div>
+
+          <!-- Ringkasan 3 Kartu -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-[#e2e8f0] shadow-xs">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Piutang (Belum Lunas)</span>
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i data-lucide="arrow-down-left" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <h3 id="kpiTotalPiutang" class="text-2xl font-extrabold text-emerald-600">Rp 0</h3>
+              <p id="kpiPiutangCount" class="text-xs text-slate-400 mt-1">0 orang berhutang ke kita</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-[#e2e8f0] shadow-xs">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Hutang (Belum Lunas)</span>
+                <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                  <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <h3 id="kpiTotalHutang" class="text-2xl font-extrabold text-rose-600">Rp 0</h3>
+              <p id="kpiHutangCount" class="text-xs text-slate-400 mt-1">0 kewajiban ke supplier/toko</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-[#e2e8f0] shadow-xs">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Saldo Bersih (Piutang - Hutang)</span>
+                <div class="w-9 h-9 rounded-xl bg-blue-50 text-[#1565c0] flex items-center justify-center">
+                  <i data-lucide="scale" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <h3 id="kpiSelisihHutangPiutang" class="text-2xl font-extrabold text-[#1565c0]">Rp 0</h3>
+              <p class="text-xs text-slate-400 mt-1">Selisih tagihan aktif saat ini</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Form Catat Hutang / Piutang -->
+            <div class="lg:col-span-4 bg-white rounded-2xl p-6 border border-[#e2e8f0] shadow-xs">
+              <h3 class="text-base font-bold text-slate-900 mb-1">Tambah Catatan Baru</h3>
+              <p class="text-xs text-slate-500 mb-4">Pilih jenis Piutang (Pelanggan) atau Hutang (Supplier)</p>
+
+              <form id="hutangForm" onsubmit="handleSaveHutang(event)" class="space-y-3.5">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Jenis Transaksi *</label>
+                  <select id="hutangType" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:outline-none focus:border-[#1565c0]">
+                    <option value="PIUTANG">Piutang (Orang Berhutang ke Kita)</option>
+                    <option value="HUTANG">Hutang (Kita Berhutang ke Orang/Toko)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Nama Pelanggan / Supplier *</label>
+                  <input type="text" id="hutangPerson" required placeholder="Contoh: Pakde / Konter Jaya" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1565c0]">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">No. WhatsApp</label>
+                    <input type="text" id="hutangPhone" placeholder="081234567890" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1565c0]">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Jatuh Tempo</label>
+                    <input type="date" id="hutangDueDate" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1565c0]">
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Nominal (Rp) *</label>
+                  <input type="number" id="hutangAmount" required min="1" placeholder="150000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-[#1565c0] focus:outline-none focus:border-[#1565c0]">
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Keterangan / Rincian *</label>
+                  <input type="text" id="hutangNote" required placeholder="Contoh: Bon ganti LCD Vivo Y12 / Ambil LCD" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1565c0]">
+                </div>
+
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#1565c0] hover:bg-[#1254a1] text-white text-xs font-bold shadow-sm flex items-center justify-center gap-2 transition-all cursor-pointer">
+                  <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                  <span>Simpan ke Daftar</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- Daftar Hutang Piutang -->
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-[#e2e8f0] shadow-xs overflow-hidden">
+              <div class="p-5 border-b border-slate-100 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" onclick="setHutangFilter('ALL')" data-hfilter="ALL" class="hutang-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1565c0] text-white cursor-pointer">Semua</button>
+                    <button type="button" onclick="setHutangFilter('PIUTANG')" data-hfilter="PIUTANG" class="hutang-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Piutang</button>
+                    <button type="button" onclick="setHutangFilter('HUTANG')" data-hfilter="HUTANG" class="hutang-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Hutang</button>
+                    <button type="button" onclick="setHutangFilter('BELUM')" data-hfilter="BELUM" class="hutang-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Belum Lunas</button>
+                    <button type="button" onclick="setHutangFilter('LUNAS')" data-hfilter="LUNAS" class="hutang-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Lunas</button>
+                  </div>
+                  <div class="relative w-full sm:w-60">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="hutangSearchInput" oninput="renderHutangPiutang()" placeholder="Cari nama / keterangan..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#1565c0]">
+                  </div>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      <th class="py-3.5 px-4">Tanggal & Jenis</th>
+                      <th class="py-3.5 px-4">Nama & Kontak</th>
+                      <th class="py-3.5 px-4">Keterangan & Tempo</th>
+                      <th class="py-3.5 px-4">Nominal</th>
+                      <th class="py-3.5 px-4">Status</th>
+                      <th class="py-3.5 px-4 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="hutangTableBody" class="divide-y divide-slate-100 text-sm">
+                    <!-- Rendered via JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -1051,6 +1202,77 @@ function getRowsData(sheet) {
   </div>
 
   <!-- =========================================================
+       MODAL 5: GARANSI & UCAPAN TERIMAKASIH SERVIS SELESAI
+       ========================================================= -->
+  <div id="warrantyCompletedModal" class="fixed inset-0 z-50 hidden bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-lg border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-gradient-to-r from-emerald-600 to-teal-700 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+          <div>
+            <h3 class="font-bold text-base">Servis Selesai — Garansi & Ucapan</h3>
+            <p id="warrantyModalSubtitle" class="text-[11px] text-emerald-100">Atur masa garansi dan kirim pesan terima kasih ke WA</p>
+          </div>
+        </div>
+        <button onclick="closeModal('warrantyCompletedModal')" class="text-white/80 hover:text-white p-1 rounded-lg cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleSaveWarrantyAndSendWA(event)" class="p-6 space-y-4">
+        <input type="hidden" id="warrantyServiceId">
+
+        <div class="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-xs text-slate-700 space-y-1">
+          <div class="flex justify-between">
+            <span class="text-slate-500">Pelanggan / Unit:</span>
+            <strong id="warrantyCustomerDevice" class="text-slate-900">-</strong>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Total Biaya Servis:</span>
+            <strong id="warrantyTotalCost" class="text-emerald-700">Rp 0</strong>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Pilihan Garansi Cepat</label>
+            <select id="warrantyPresetSelect" onchange="applyWarrantyPreset()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold focus:outline-none focus:border-emerald-600">
+              <option value="7">Garansi 7 Hari</option>
+              <option value="14">Garansi 14 Hari</option>
+              <option value="30" selected>Garansi 30 Hari</option>
+              <option value="0">Tanpa Garansi</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Berlaku Sampai Tanggal *</label>
+            <input type="date" id="warrantyUntilDateInput" onchange="syncWarrantyTextWithDate()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-600">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Keterangan Garansi *</label>
+          <input type="text" id="warrantyDetailInput" required placeholder="Contoh: Garansi 30 Hari (Segel & Fungsi Part)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-600">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Ucapan Terima Kasih</label>
+          <input type="text" id="warrantyThankYouInput" required value="Terima kasih banyak sudah mempercayakan perbaikan HP Anda kepada kami. Semoga awet & lancar selalu!" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-600">
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2.5">
+          <button type="button" onclick="saveWarrantyOnly()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold cursor-pointer">
+            Simpan Garansi Saja
+          </button>
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            <span>Simpan & Kirim WA + Nota</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
        JAVASCRIPT APPLICATION LOGIC
        ========================================================= -->
   <script>
@@ -1150,6 +1372,7 @@ function getRowsData(sheet) {
       lcdCatalog: [],
       services: [],
       lcdSales: [],
+      hutangPiutang: [],
       cart: [],
       hasSyncedFromSheet: false,
       settings: {
@@ -1160,7 +1383,8 @@ function getRowsData(sheet) {
       },
       filters: {
         serviceStatus: 'ALL',
-        lcdBrand: 'ALL'
+        lcdBrand: 'ALL',
+        hutangType: 'ALL'
       }
     };
 
@@ -1286,12 +1510,24 @@ function getRowsData(sheet) {
       } else {
         appState.lcdSales = [];
       }
+
+      const savedHutang = localStorage.getItem('daka_hutang_piutang');
+      if (savedHutang) {
+        try {
+          appState.hutangPiutang = JSON.parse(savedHutang);
+        } catch (_) {
+          appState.hutangPiutang = [];
+        }
+      } else {
+        appState.hutangPiutang = [];
+      }
     }
 
     function saveToLocalStorage() {
       localStorage.setItem('daka_lcd_catalog', JSON.stringify(appState.lcdCatalog));
       localStorage.setItem('daka_services', JSON.stringify(appState.services));
       localStorage.setItem('daka_lcd_sales', JSON.stringify(appState.lcdSales));
+      localStorage.setItem('daka_hutang_piutang', JSON.stringify(appState.hutangPiutang));
       localStorage.setItem('daka_settings', JSON.stringify(appState.settings));
       localStorage.setItem('daka_has_synced', appState.hasSyncedFromSheet ? 'true' : 'false');
     }
@@ -1326,20 +1562,25 @@ function getRowsData(sheet) {
     // 4. NAVIGASI TAB & SIDEBAR
     // =========================================================================
     function switchTab(tabName) {
-      ['dashboard', 'service', 'lcd', 'settings'].forEach(t => {
+      ['dashboard', 'service', 'lcd', 'hutang', 'settings'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add('hidden');
         const navBtn = document.getElementById(`nav-${t}`);
-        navBtn.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all border border-transparent cursor-pointer';
+        if (navBtn) {
+          navBtn.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all border border-transparent cursor-pointer';
+        }
       });
 
       document.getElementById(`tab-${tabName}`).classList.remove('hidden');
       const activeNav = document.getElementById(`nav-${tabName}`);
-      activeNav.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold transition-all bg-royal-50 text-[#1565c0] border border-royal-100 cursor-pointer';
+      if (activeNav) {
+        activeNav.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold transition-all bg-royal-50 text-[#1565c0] border border-royal-100 cursor-pointer';
+      }
 
       const titles = {
         dashboard: 'Dashboard Utama & Ringkasan Harian',
         service: 'Antrean & Manajemen Data Servis HP',
         lcd: 'Kasir & Penjualan Stok LCD (Live)',
+        hutang: 'Catatan Hutang & Piutang',
         settings: 'Pengaturan & Integrasi Google Sheets'
       };
       document.getElementById('pageTitle').textContent = titles[tabName];
@@ -1350,6 +1591,7 @@ function getRowsData(sheet) {
         renderLcdCatalog();
         renderLcdCart();
       }
+      if (tabName === 'hutang') renderHutangPiutang();
     }
 
     // =========================================================================
@@ -1602,6 +1844,9 @@ function getRowsData(sheet) {
       document.getElementById('sidebarActiveServiceBadge').textContent = activeCount;
       const totalLcdReadyStock = appState.lcdCatalog.reduce((sum, item) => sum + (Number(item.stock) || 0), 0);
       document.getElementById('sidebarLcdStockBadge').textContent = totalLcdReadyStock;
+      const unpaidHutangCount = (appState.hutangPiutang || []).filter(h => !h.lunas).length;
+      const hutangBadge = document.getElementById('sidebarHutangBadge');
+      if (hutangBadge) hutangBadge.textContent = unpaidHutangCount;
 
       document.getElementById('legendWaiting').textContent = waitingServices.length;
       document.getElementById('legendProcess').textContent = inProgressServices.length;
@@ -2299,7 +2544,7 @@ function getRowsData(sheet) {
 
       closeModal('newServiceModal');
       refreshAllViews();
-      showToast(`Servis ${newSrv.device} berhasil dicatat!`, 'success');
+      showToast(`Servis ${newSrv.id} berhasil disimpan!`, 'success');
       openServiceReceipt(newSrv.id);
     }
 
@@ -2308,9 +2553,100 @@ function getRowsData(sheet) {
       if (!srv) return;
       srv.status = newStatus;
       saveToLocalStorage();
-      pushToGoogleSheets({ action: 'updateStatusServis', id: srv.id, status: newStatus });
+      pushToGoogleSheets({
+        action: 'updateStatusServis',
+        id: srv.id,
+        status: newStatus
+      });
       refreshAllViews();
       showToast(`Status ${srv.id} diubah menjadi "${newStatus}"`, 'info');
+
+      if (newStatus === 'Selesai') {
+        openWarrantyCompletedModal(srv.id);
+      }
+    }
+
+    function formatIndonesianDateLong(ymd) {
+      if (!ymd) return '';
+      const parts = String(ymd).split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return String(ymd);
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    function addDaysToYmd(baseYmd, days) {
+      const parts = String(baseYmd || getTodayDateString()).split('-').map(Number);
+      const d = new Date(parts[0], parts[1] - 1, parts[2] + (Number(days) || 0));
+      return formatLocalYMD(d);
+    }
+
+    function openWarrantyCompletedModal(id) {
+      const srv = appState.services.find(s => String(s.id).trim() === String(id).trim());
+      if (!srv) return;
+
+      document.getElementById('warrantyServiceId').value = srv.id;
+      document.getElementById('warrantyCustomerDevice').textContent = `${srv.customerName} • ${srv.device}`;
+      document.getElementById('warrantyTotalCost').textContent = formatRupiah(srv.price);
+
+      const defaultUntil = srv.warrantyUntil || addDaysToYmd(getTodayDateString(), 30);
+      document.getElementById('warrantyPresetSelect').value = '30';
+      document.getElementById('warrantyUntilDateInput').value = defaultUntil;
+      document.getElementById('warrantyDetailInput').value = srv.warranty || 'Garansi 30 Hari (Segel & Fungsi Part)';
+      document.getElementById('warrantyThankYouInput').value = srv.thankYouMessage || 'Terima kasih banyak sudah mempercayakan perbaikan HP Anda kepada kami. Semoga awet & lancar selalu!';
+
+      document.getElementById('warrantyCompletedModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function applyWarrantyPreset() {
+      const days = Number(document.getElementById('warrantyPresetSelect').value) || 0;
+      const untilInput = document.getElementById('warrantyUntilDateInput');
+      const detailInput = document.getElementById('warrantyDetailInput');
+
+      if (days <= 0) {
+        untilInput.value = '';
+        detailInput.value = 'Tanpa Garansi / Kesepakatan Konter';
+      } else {
+        untilInput.value = addDaysToYmd(getTodayDateString(), days);
+        detailInput.value = `Garansi ${days} Hari (Segel & Fungsi Part)`;
+      }
+    }
+
+    function syncWarrantyTextWithDate() {
+      const untilVal = document.getElementById('warrantyUntilDateInput').value;
+      const detailInput = document.getElementById('warrantyDetailInput');
+      if (untilVal && detailInput.value.startsWith('Tanpa Garansi')) {
+        detailInput.value = 'Garansi Servis (Segel & Fungsi Part)';
+      }
+    }
+
+    function persistWarrantyFields(id) {
+      const srv = appState.services.find(s => String(s.id).trim() === String(id).trim());
+      if (!srv) return null;
+
+      srv.warranty = document.getElementById('warrantyDetailInput').value.trim() || 'Garansi sesuai ketentuan konter';
+      srv.warrantyUntil = document.getElementById('warrantyUntilDateInput').value || '';
+      srv.thankYouMessage = document.getElementById('warrantyThankYouInput').value.trim() || 'Terima kasih atas kepercayaan Anda!';
+      saveToLocalStorage();
+      refreshAllViews();
+      return srv;
+    }
+
+    function saveWarrantyOnly() {
+      const id = document.getElementById('warrantyServiceId').value;
+      const srv = persistWarrantyFields(id);
+      if (!srv) return;
+      closeModal('warrantyCompletedModal');
+      showToast(`Garansi & ucapan untuk ${srv.id} disimpan!`, 'success');
+    }
+
+    function handleSaveWarrantyAndSendWA(e) {
+      e.preventDefault();
+      const id = document.getElementById('warrantyServiceId').value;
+      const srv = persistWarrantyFields(id);
+      if (!srv) return;
+      closeModal('warrantyCompletedModal');
+      sendServiceWhatsApp(srv.id, true);
     }
 
     function calculateServiceProfitPreview() {
@@ -2376,14 +2712,31 @@ function getRowsData(sheet) {
       let statusMsg = 'sedang dalam antrean';
       if (srv.status === 'Sedang Diproses') statusMsg = 'sedang dalam proses pengerjaan teknisi';
       if (srv.status === 'Siap Diambil') statusMsg = 'sudah SELESAI & SIAP DIAMBIL';
-      if (srv.status === 'Selesai' || srv.status === 'Diambil') statusMsg = 'sudah selesai dan diambil';
+      if (srv.status === 'Selesai' || srv.status === 'Diambil') statusMsg = 'sudah SELESAI dikerjakan';
       if (srv.status === 'Batal') statusMsg = 'dibatalkan';
 
       const partsLines = Array.isArray(srv.parts) && srv.parts.length > 0
         ? '\nRincian Part / Jasa:\n' + srv.parts.map((p, idx) => `${idx + 1}. ${p.name} — *${formatRupiah(p.price)}*`).join('\n')
         : '';
 
-      return `Halo Kak *${srv.customerName}*,\n\nInformasi dari *${appState.settings.shopName}*:\nUnit HP: *${srv.device}*\nNo. Nota: *${srv.id}*\nKeluhan: ${srv.issue}${partsLines}\nStatus Servis: Unit ${statusMsg}.\nTotal Biaya: *${formatRupiah(srv.price)}*\n\nTerima kasih! 🙏`;
+      const untilDateFormatted = srv.warrantyUntil
+        ? formatIndonesianDateLong(srv.warrantyUntil)
+        : (srv.status === 'Selesai' || srv.status === 'Diambil' ? formatIndonesianDateLong(addDaysToYmd(srv.date || getTodayDateString(), 30)) : '');
+
+      const warrantyText = srv.warranty || 'Garansi sesuai ketentuan konter';
+      const warrantyUntilNote = untilDateFormatted && !/tanpa garansi/i.test(warrantyText)
+        ? ` (Berlaku sampai *${untilDateFormatted}*)`
+        : '';
+
+      const warrantyLine = (srv.status === 'Selesai' || srv.status === 'Diambil' || srv.warranty)
+        ? `\nGaransi: *${warrantyText}*${warrantyUntilNote}`
+        : '';
+
+      const thankYouBlock = (srv.status === 'Selesai' || srv.status === 'Diambil' || srv.thankYouMessage)
+        ? `\n\n${srv.thankYouMessage || 'Terima kasih banyak sudah mempercayakan perbaikan HP Anda kepada kami. Semoga awet & lancar selalu!'}`
+        : '\n\nTerima kasih!';
+
+      return `Halo Kak *${srv.customerName}*,\n\nInformasi dari *${appState.settings.shopName}*:\nUnit HP: *${srv.device}*\nNo. Nota: *${srv.id}*\nKeluhan: ${srv.issue}${partsLines}\nStatus Servis: Unit ${statusMsg}.\nTotal Biaya: *${formatRupiah(srv.price)}*${warrantyLine}${thankYouBlock}`;
     }
 
     function formatWaNumber(rawPhone) {
@@ -2690,7 +3043,200 @@ function getRowsData(sheet) {
     }
 
     // =========================================================================
-    // 8. KASIR / JUALAN LCD (STOK LIVE & KERANJANG POS)
+    // 8B. HUTANG PIUTANG (CATAT HUTANG & PIUTANG)
+    // =========================================================================
+    function setHutangFilter(type) {
+      appState.filters.hutangType = type;
+      document.querySelectorAll('.hutang-filter-btn').forEach(btn => {
+        if (btn.dataset.hfilter === type) {
+          btn.className = 'hutang-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1565c0] text-white cursor-pointer';
+        } else {
+          btn.className = 'hutang-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer';
+        }
+      });
+      renderHutangPiutang();
+    }
+
+    function handleSaveHutang(e) {
+      e.preventDefault();
+      const type = document.getElementById('hutangType').value;
+      const person = document.getElementById('hutangPerson').value.trim();
+      const phone = document.getElementById('hutangPhone').value.trim();
+      const dueDate = document.getElementById('hutangDueDate')?.value || '';
+      const amount = Math.max(0, Number(document.getElementById('hutangAmount').value) || 0);
+      const note = document.getElementById('hutangNote').value.trim() || '-';
+
+      if (!person || amount <= 0) {
+        showToast('Isi nama dan nominal yang valid.', 'error');
+        return;
+      }
+
+      const item = {
+        id: 'HTG-' + String(Date.now()).slice(-6),
+        date: getTodayDateString(),
+        dueDate,
+        type,
+        person,
+        phone,
+        amount,
+        note,
+        lunas: false
+      };
+
+      appState.hutangPiutang.unshift(item);
+      saveToLocalStorage();
+      document.getElementById('hutangForm').reset();
+      renderHutangPiutang();
+      updateDashboardAnalytics();
+      showToast(`Catatan ${type === 'PIUTANG' ? 'Piutang' : 'Hutang'} atas nama ${person} tersimpan!`, 'success');
+    }
+
+    function exportHutangCsv() {
+      const list = appState.hutangPiutang || [];
+      if (list.length === 0) {
+        showToast('Belum ada data hutang/piutang untuk diexport.', 'info');
+        return;
+      }
+      const headers = ['ID', 'Tanggal', 'Jatuh Tempo', 'Jenis', 'Nama', 'No WA', 'Keterangan', 'Nominal', 'Status'];
+      const rows = list.map(h => [
+        h.id, h.date, h.dueDate || '-', h.type,
+        `"${String(h.person || '').replace(/"/g, '""')}"`,
+        h.phone || '-',
+        `"${String(h.note || '').replace(/"/g, '""')}"`,
+        h.amount,
+        h.lunas ? 'Lunas' : 'Belum Lunas'
+      ].join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `catatan-hutang-piutang-${getTodayDateString()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('File CSV Hutang Piutang berhasil diunduh!', 'success');
+    }
+
+    function toggleHutangLunas(id) {
+      const item = appState.hutangPiutang.find(h => String(h.id) === String(id));
+      if (!item) return;
+      item.lunas = !item.lunas;
+      saveToLocalStorage();
+      renderHutangPiutang();
+      updateDashboardAnalytics();
+      showToast(`${item.person} ditandai ${item.lunas ? 'LUNAS' : 'BELUM LUNAS'}.`, 'info');
+    }
+
+    function deleteHutangItem(id) {
+      appState.hutangPiutang = appState.hutangPiutang.filter(h => String(h.id) !== String(id));
+      saveToLocalStorage();
+      renderHutangPiutang();
+      updateDashboardAnalytics();
+      showToast('Catatan hutang/piutang dihapus.', 'info');
+    }
+
+    function sendHutangWhatsApp(id) {
+      const item = appState.hutangPiutang.find(h => String(h.id) === String(id));
+      if (!item) return;
+      const label = item.type === 'PIUTANG' ? 'sisa tagihan/piutang' : 'catatan hutang';
+      const msg = `Halo Kak *${item.person}*,\nPengingat dari *${appState.settings.shopName}* mengenai ${label} (${item.note}) sebesar *${formatRupiah(item.amount)}* (${item.date}).\nTerima kasih atas perhatiannya 🙏`;
+      const cleanPhone = formatWaNumber(item.phone);
+      copyTextFallback(msg);
+      const waUrl = cleanPhone
+        ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    function renderHutangPiutang() {
+      const list = appState.hutangPiutang || [];
+      const activePiutang = list.filter(h => h.type === 'PIUTANG' && !h.lunas);
+      const activeHutang = list.filter(h => h.type === 'HUTANG' && !h.lunas);
+
+      const sumPiutang = activePiutang.reduce((s, h) => s + (Number(h.amount) || 0), 0);
+      const sumHutang = activeHutang.reduce((s, h) => s + (Number(h.amount) || 0), 0);
+      const selisih = sumPiutang - sumHutang;
+
+      const elPiutang = document.getElementById('kpiTotalPiutang');
+      const elHutang = document.getElementById('kpiTotalHutang');
+      const elSelisih = document.getElementById('kpiSelisihHutangPiutang');
+      if (elPiutang) elPiutang.textContent = formatRupiah(sumPiutang);
+      if (elHutang) elHutang.textContent = formatRupiah(sumHutang);
+      if (elSelisih) elSelisih.textContent = formatRupiah(selisih);
+
+      const elPiutangCnt = document.getElementById('kpiPiutangCount');
+      const elHutangCnt = document.getElementById('kpiHutangCount');
+      if (elPiutangCnt) elPiutangCnt.textContent = `${activePiutang.length} belum lunas`;
+      if (elHutangCnt) elHutangCnt.textContent = `${activeHutang.length} belum lunas`;
+
+      const sidebarBadge = document.getElementById('sidebarHutangBadge');
+      if (sidebarBadge) sidebarBadge.textContent = activePiutang.length + activeHutang.length;
+
+      const tbody = document.getElementById('hutangTableBody');
+      if (!tbody) return;
+
+      const filterType = appState.filters.hutangType || 'ALL';
+      const searchQ = (document.getElementById('hutangSearchInput')?.value || '').toLowerCase().trim();
+      const filtered = list.filter(h => {
+        const matchType =
+          filterType === 'ALL' ||
+          (filterType === 'BELUM' && !h.lunas) ||
+          (filterType === 'LUNAS' && h.lunas) ||
+          h.type === filterType;
+        const matchSearch = !searchQ ||
+          String(h.person || '').toLowerCase().includes(searchQ) ||
+          String(h.note || '').toLowerCase().includes(searchQ) ||
+          String(h.phone || '').toLowerCase().includes(searchQ);
+        return matchType && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400 text-sm">Belum ada catatan hutang atau piutang.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(h => {
+        const isPiutang = h.type === 'PIUTANG';
+        return `
+          <tr class="hover:bg-slate-50/90 transition-colors ${h.lunas ? 'opacity-65' : ''}">
+            <td class="py-3.5 px-4">
+              <div class="text-xs text-slate-500 font-mono">${h.date}</div>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${isPiutang ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                ${isPiutang ? 'Piutang' : 'Hutang'}
+              </span>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-slate-900">${h.person}</div>
+              <div class="text-xs text-slate-500 font-mono">${h.phone || '-'}</div>
+            </td>
+            <td class="py-3.5 px-4 text-xs text-slate-700">
+              <div>${h.note || '-'}</div>
+              ${h.dueDate ? `<div class="text-[11px] text-amber-700 font-semibold mt-0.5">Jatuh tempo: ${h.dueDate}</div>` : ''}
+            </td>
+            <td class="py-3.5 px-4 font-extrabold ${isPiutang ? 'text-emerald-700' : 'text-rose-700'}">${formatRupiah(h.amount)}</td>
+            <td class="py-3.5 px-4">
+              <button type="button" onclick="toggleHutangLunas('${h.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer ${h.lunas ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${h.lunas ? 'Lunas' : 'Belum Lunas'}
+              </button>
+            </td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
+              <button type="button" onclick="sendHutangWhatsApp('${h.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
+                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WA
+              </button>
+              <button type="button" onclick="deleteHutangItem('${h.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 9. KATALOG STOK LCD & KASIR POS PENJUALAN LCD
     // =========================================================================
     function setLcdBrandFilter(brand) {
       appState.filters.lcdBrand = brand;
@@ -2706,73 +3252,68 @@ function getRowsData(sheet) {
 
     function renderLcdCatalog() {
       const grid = document.getElementById('lcdCatalogGrid');
-      const query = (document.getElementById('lcdSearchInput').value || '').toLowerCase().trim();
-      const stockFilter = document.getElementById('lcdStockFilter').value;
-      const brandFilter = appState.filters.lcdBrand;
+      if (!grid) return;
+
+      const query = (document.getElementById('lcdSearchInput')?.value || '').toLowerCase().trim();
+      const stockFilter = document.getElementById('lcdStockFilter')?.value || 'ALL';
+      const brandFilter = appState.filters.lcdBrand || 'ALL';
 
       const filtered = appState.lcdCatalog.filter(item => {
         const stockNum = Number(item.stock) || 0;
-        const matchStock = stockFilter === 'ALL' ||
+        const matchStock =
+          stockFilter === 'ALL' ||
           (stockFilter === 'READY' && stockNum > 0) ||
           (stockFilter === 'EMPTY' && stockNum <= 0);
 
-        const itemBrand = String(item.brand || '').toLowerCase();
-        const itemName = String(item.name || '').toLowerCase();
-        const matchBrand = brandFilter === 'ALL' ||
-          itemBrand === brandFilter.toLowerCase() ||
-          (brandFilter === 'Realme' && itemName.includes('realme'));
+        const hay = `${item.name || ''} ${item.brand || ''} ${item.quality || ''} ${item.id || ''}`.toLowerCase();
+        const matchBrand =
+          brandFilter === 'ALL' ||
+          String(item.brand || '').toLowerCase() === brandFilter.toLowerCase() ||
+          (brandFilter === 'Xiaomi' && (hay.includes('xiaomi') || hay.includes('redmi') || hay.includes('poco'))) ||
+          (brandFilter === 'Realme' && hay.includes('realme')) ||
+          (brandFilter === 'OPPO' && (hay.includes('oppo') || hay.includes('realme')));
 
-        const matchQuery = !query ||
-          itemName.includes(query) ||
-          itemBrand.includes(query) ||
-          String(item.quality || '').toLowerCase().includes(query) ||
-          String(item.id || '').toLowerCase().includes(query);
-
+        const matchQuery = !query || hay.includes(query);
         return matchStock && matchBrand && matchQuery;
       });
 
-      document.getElementById('lcdTotalVariantsBadge').textContent = `${filtered.length} Tipe`;
+      const badge = document.getElementById('lcdTotalVariantsBadge');
+      if (badge) badge.textContent = `${filtered.length} Tipe`;
 
       if (filtered.length === 0) {
-        grid.innerHTML = `
-          <div class="col-span-full bg-white rounded-2xl p-10 border border-[#e2e8f0] text-center text-slate-400 text-sm">
-            Tidak ada tipe LCD yang cocok dengan pencarian atau filter.
-          </div>
-        `;
+        grid.innerHTML = `<div class="col-span-full py-10 text-center bg-white rounded-2xl border border-slate-200 text-slate-400 text-xs">Tidak ada tipe LCD yang cocok dengan pencarian.</div>`;
         return;
       }
 
       grid.innerHTML = filtered.map(item => {
         const stockNum = Number(item.stock) || 0;
-        const isOut = stockNum <= 0;
-        const stockBadgeClass = isOut
-          ? 'bg-rose-50 text-rose-700 border-rose-200'
-          : (stockNum === 1 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200');
-
+        const isReady = stockNum > 0;
+        const sellSuggestion = (Number(item.price) || 0) + 25000;
         return `
-          <div class="bg-white rounded-2xl p-4 border border-[#e2e8f0] shadow-2xs hover:shadow-md transition-all flex flex-col justify-between gap-3">
-            <div class="space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">${item.brand || 'LCD'}</span>
-                <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${stockBadgeClass}">
-                  ${isOut ? 'Habis (0)' : `Stok: ${stockNum}`}
+          <div class="bg-white rounded-2xl p-4 border ${isReady ? 'border-[#e2e8f0] hover:border-royal-300' : 'border-rose-100 opacity-75'} shadow-2xs flex flex-col justify-between gap-3 transition-all">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold uppercase">${item.brand || 'LCD'}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isReady ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                  ${isReady ? `Stok: ${stockNum}` : 'Stok Habis'}
                 </span>
               </div>
-              <h4 class="font-bold text-slate-900 text-sm leading-snug">${item.name}</h4>
-              <p class="text-xs text-slate-500 leading-relaxed">${item.quality || '-'}</p>
+              <h4 class="font-bold text-slate-900 text-xs leading-snug">${item.name}</h4>
+              <p class="text-[11px] text-slate-500 mt-1 line-clamp-2">${item.quality || 'LCD Bergaransi'}</p>
             </div>
 
-            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
               <div>
-                <span class="text-[10px] text-slate-400 block">Harga Katalog</span>
-                <span class="text-sm font-extrabold text-[#1565c0]">${formatRupiah(item.price)}</span>
+                <div class="text-[10px] text-slate-400">Modal / Katalog</div>
+                <div class="text-xs font-extrabold text-[#1565c0]">${formatRupiah(item.price)}</div>
               </div>
               <button
-                onclick="addLcdToCart('${String(item.id).replace(/'/g, "\\'")}')"
-                ${isOut ? 'disabled' : ''}
-                class="px-3.5 py-2 rounded-xl bg-[#1565c0] hover:bg-[#1254a1] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer">
+                type="button"
+                onclick="addLcdToCart('${item.id}', ${sellSuggestion})"
+                ${!isReady ? 'disabled' : ''}
+                class="px-3 py-2 rounded-xl bg-[#1565c0] hover:bg-[#1254a1] disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold flex items-center gap-1 transition-all cursor-pointer">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                <span>Order</span>
+                <span>Pilih</span>
               </button>
             </div>
           </div>
@@ -2781,214 +3322,222 @@ function getRowsData(sheet) {
       lucide.createIcons();
     }
 
-    function addLcdToCart(lcdId) {
+    function addLcdToCart(lcdId, defaultSellPrice = null) {
       const item = appState.lcdCatalog.find(c => String(c.id) === String(lcdId));
       if (!item) return;
-      const maxStock = Number(item.stock) || 0;
-      if (maxStock <= 0) {
-        showToast('Stok LCD ini sedang habis.', 'error');
+
+      const stockNum = Number(item.stock) || 0;
+      const existing = appState.cart.find(c => String(c.id) === String(item.id));
+      const currentQty = existing ? Number(existing.qty) || 0 : 0;
+
+      if (currentQty + 1 > stockNum) {
+        showToast(`Stok ${item.name} hanya tersisa ${stockNum} unit.`, 'error');
         return;
       }
 
-      const existing = appState.cart.find(c => String(c.id) === String(lcdId));
+      const modalPrice = Number(item.price) || 0;
+      const sellPrice = defaultSellPrice !== null ? Number(defaultSellPrice) : (modalPrice + 25000);
+
       if (existing) {
-        if (existing.qty >= maxStock) {
-          showToast(`Maksimal stok tersedia hanya ${maxStock} unit.`, 'info');
-          return;
-        }
         existing.qty += 1;
       } else {
         appState.cart.push({
-          id: String(item.id),
+          id: item.id,
           name: item.name,
           qty: 1,
-          modal: Number(item.price) || 0,
-          sellPrice: (Number(item.price) || 0) + 20000
+          modal: modalPrice,
+          sellPrice: sellPrice
         });
       }
 
       renderLcdCart();
-      showToast(`Ditambahkan ke keranjang: ${item.name}`, 'success');
+      showToast(`${item.name} ditambahkan ke keranjang.`, 'success');
     }
 
     function updateCartItemQty(lcdId, delta) {
       const idx = appState.cart.findIndex(c => String(c.id) === String(lcdId));
       if (idx === -1) return;
-
+      const item = appState.cart[idx];
       const catalogItem = appState.lcdCatalog.find(c => String(c.id) === String(lcdId));
-      const maxStock = catalogItem ? (Number(catalogItem.stock) || 0) : 99;
-      const nextQty = appState.cart[idx].qty + delta;
+      const maxStock = catalogItem ? (Number(catalogItem.stock) || 0) : item.qty;
 
+      const nextQty = item.qty + delta;
       if (nextQty <= 0) {
         appState.cart.splice(idx, 1);
       } else if (nextQty > maxStock) {
-        showToast(`Stok tersedia hanya ${maxStock} unit.`, 'info');
+        showToast(`Maksimal stok tersedia ${maxStock} unit.`, 'error');
         return;
       } else {
-        appState.cart[idx].qty = nextQty;
+        item.qty = nextQty;
       }
       renderLcdCart();
     }
 
     function updateCartItemSellPrice(lcdId, newVal) {
-      const cartItem = appState.cart.find(c => String(c.id) === String(lcdId));
-      if (!cartItem) return;
-      cartItem.sellPrice = Math.max(0, Number(newVal) || 0);
-      updateCartTotals();
+      const item = appState.cart.find(c => String(c.id) === String(lcdId));
+      if (!item) return;
+      item.sellPrice = Math.max(0, Number(newVal) || 0);
+      renderLcdCartTotals();
+    }
+
+    function renderLcdCartTotals() {
+      const totalQty = appState.cart.reduce((s, i) => s + (Number(i.qty) || 0), 0);
+      const totalModal = appState.cart.reduce((s, i) => s + ((Number(i.modal) || 0) * (Number(i.qty) || 0)), 0);
+      const totalSell = appState.cart.reduce((s, i) => s + ((Number(i.sellPrice) || 0) * (Number(i.qty) || 0)), 0);
+      const profit = totalSell - totalModal;
+
+      const badge = document.getElementById('cartItemCountBadge');
+      if (badge) badge.textContent = `${totalQty} Item`;
+
+      const modalEl = document.getElementById('cartTotalModalDisplay');
+      const profitEl = document.getElementById('cartTotalProfitDisplay');
+      const totalEl = document.getElementById('cartGrandTotalDisplay');
+      const btnCheckout = document.getElementById('btnCheckoutLcd');
+
+      if (modalEl) modalEl.textContent = formatRupiah(totalModal);
+      if (profitEl) profitEl.textContent = formatRupiah(profit);
+      if (totalEl) totalEl.textContent = formatRupiah(totalSell);
+      if (btnCheckout) btnCheckout.disabled = appState.cart.length === 0;
     }
 
     function renderLcdCart() {
       const container = document.getElementById('lcdCartItemsContainer');
-      const totalQty = appState.cart.reduce((s, i) => s + i.qty, 0);
-      document.getElementById('cartItemCountBadge').textContent = `${totalQty} Item`;
-
-      const checkoutBtn = document.getElementById('btnCheckoutLcd');
-      checkoutBtn.disabled = appState.cart.length === 0;
+      if (!container) return;
 
       if (appState.cart.length === 0) {
-        container.innerHTML = `
-          <div class="py-10 text-center space-y-2">
-            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
-              <i data-lucide="shopping-bag" class="w-5 h-5"></i>
-            </div>
-            <p class="text-xs font-medium text-slate-500">Keranjang order LCD masih kosong</p>
-            <p class="text-[11px] text-slate-400">Klik tombol "Order" pada katalog LCD di sebelah kiri</p>
-          </div>
-        `;
-        updateCartTotals();
-        lucide.createIcons();
+        container.innerHTML = `<div class="py-10 text-center text-xs text-slate-400">Keranjang masih kosong. Klik <strong>Pilih</strong> pada katalog LCD di kiri.</div>`;
+        renderLcdCartTotals();
         return;
       }
 
       container.innerHTML = appState.cart.map(item => `
-        <div class="py-3 space-y-2">
+        <div class="py-3 first:pt-0 last:pb-0 space-y-2">
           <div class="flex items-start justify-between gap-2">
-            <div>
-              <h5 class="text-xs font-bold text-slate-900">${item.name}</h5>
-              <span class="text-[10px] text-slate-400">Modal: ${formatRupiah(item.modal)} / pcs</span>
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-900 truncate">${item.name}</div>
+              <div class="text-[11px] text-slate-400">Modal: ${formatRupiah(item.modal)} / pcs</div>
             </div>
-            <div class="flex items-center gap-1.5 bg-slate-100 rounded-lg p-1">
-              <button onclick="updateCartItemQty('${item.id}', -1)" class="w-6 h-6 rounded bg-white text-slate-700 font-bold text-xs shadow-2xs hover:bg-rose-50 hover:text-rose-600 cursor-pointer">-</button>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="updateCartItemQty('${item.id}', -1)" class="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer">-</button>
               <span class="w-6 text-center text-xs font-bold">${item.qty}</span>
-              <button onclick="updateCartItemQty('${item.id}', 1)" class="w-6 h-6 rounded bg-white text-slate-700 font-bold text-xs shadow-2xs hover:bg-royal-50 hover:text-[#1565c0] cursor-pointer">+</button>
+              <button type="button" onclick="updateCartItemQty('${item.id}', 1)" class="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer">+</button>
             </div>
           </div>
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] text-slate-500">Harga Jual @:</span>
-            <input type="number" value="${item.sellPrice}" oninput="updateCartItemSellPrice('${item.id}', this.value)" class="w-28 px-2.5 py-1 rounded-lg border border-slate-200 text-right text-xs font-bold text-[#1565c0] focus:outline-none focus:border-[#1565c0]">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="text-slate-500">Harga Jual:</span>
+            <input type="number" value="${item.sellPrice}" min="0" onchange="updateCartItemSellPrice('${item.id}', this.value)" class="w-28 px-2.5 py-1 rounded-lg border border-slate-200 text-right font-bold text-[#1565c0] text-xs focus:outline-none focus:border-[#1565c0]">
           </div>
         </div>
       `).join('');
 
-      updateCartTotals();
+      renderLcdCartTotals();
       lucide.createIcons();
-    }
-
-    function updateCartTotals() {
-      const totalModal = appState.cart.reduce((s, i) => s + (i.modal * i.qty), 0);
-      const grandTotal = appState.cart.reduce((s, i) => s + (i.sellPrice * i.qty), 0);
-      const profit = grandTotal - totalModal;
-
-      document.getElementById('cartTotalModalDisplay').textContent = formatRupiah(totalModal);
-      document.getElementById('cartTotalProfitDisplay').textContent = formatRupiah(profit);
-      document.getElementById('cartGrandTotalDisplay').textContent = formatRupiah(grandTotal);
     }
 
     function checkoutLcdOrder() {
       if (appState.cart.length === 0) return;
 
-      const buyerName = document.getElementById('lcdBuyerName').value.trim() || 'Pelanggan Umum';
-      const buyerPhone = document.getElementById('lcdBuyerPhone').value.trim();
-      const note = document.getElementById('lcdOrderNote').value.trim();
+      const buyerName = (document.getElementById('lcdBuyerName')?.value || '').trim() || 'Pelanggan Umum';
+      const buyerPhone = (document.getElementById('lcdBuyerPhone')?.value || '').trim();
+      const note = (document.getElementById('lcdOrderNote')?.value || '').trim() || 'Garansi tes segel utuh';
 
-      const totalModal = appState.cart.reduce((s, i) => s + (i.modal * i.qty), 0);
-      const totalSell = appState.cart.reduce((s, i) => s + (i.sellPrice * i.qty), 0);
+      const itemsCopy = appState.cart.map(i => ({ ...i }));
+      const totalModal = itemsCopy.reduce((s, i) => s + ((Number(i.modal) || 0) * (Number(i.qty) || 0)), 0);
+      const totalSell = itemsCopy.reduce((s, i) => s + ((Number(i.sellPrice) || 0) * (Number(i.qty) || 0)), 0);
       const profit = totalSell - totalModal;
 
-      appState.cart.forEach(cartItem => {
-        const catalogItem = appState.lcdCatalog.find(c => c.id === cartItem.id);
-        if (catalogItem) {
-          catalogItem.stock = Math.max(0, Number(catalogItem.stock) - cartItem.qty);
+      const trx = {
+        id: 'ORD-' + String(Date.now()).slice(-6),
+        date: getTodayDateString(),
+        buyerName,
+        buyerPhone,
+        items: itemsCopy,
+        totalModal,
+        totalSell,
+        profit,
+        note
+      };
+
+      itemsCopy.forEach(item => {
+        const cat = appState.lcdCatalog.find(c => String(c.id) === String(item.id));
+        if (cat) {
+          cat.stock = Math.max(0, (Number(cat.stock) || 0) - (Number(item.qty) || 0));
         }
       });
 
-      const orderRecord = {
-        id: 'ORD-' + String(Date.now()).slice(-6),
-        date: getTodayDateString(),
-        buyerName: buyerName,
-        buyerPhone: buyerPhone,
-        items: JSON.parse(JSON.stringify(appState.cart)),
-        totalModal: totalModal,
-        totalSell: totalSell,
-        profit: profit,
-        note: note
-      };
-
-      appState.lcdSales.unshift(orderRecord);
+      appState.lcdSales.unshift(trx);
       appState.cart = [];
-      document.getElementById('lcdBuyerName').value = '';
-      document.getElementById('lcdBuyerPhone').value = '';
+      if (document.getElementById('lcdBuyerName')) document.getElementById('lcdBuyerName').value = '';
+      if (document.getElementById('lcdBuyerPhone')) document.getElementById('lcdBuyerPhone').value = '';
 
       saveToLocalStorage();
       pushToGoogleSheets({
         action: 'checkoutLCD',
         data: {
-          id: orderRecord.id,
-          tanggal: orderRecord.date,
-          pembeli: orderRecord.buyerName,
-          items: orderRecord.items,
-          total_modal: orderRecord.totalModal,
-          total_jual: orderRecord.totalSell,
-          profit: orderRecord.profit,
-          metode: note || 'Tunai'
+          id: trx.id,
+          tanggal: trx.date,
+          pembeli: trx.buyerName,
+          items: trx.items,
+          total_modal: trx.totalModal,
+          total_jual: trx.totalSell,
+          profit: trx.profit,
+          metode: trx.note
         }
       });
 
       refreshAllViews();
-      showToast(`Order ${orderRecord.id} berhasil! Stok LCD otomatis diperbarui.`, 'success');
-      openLcdOrderReceipt(orderRecord);
+      showToast(`Order ${trx.id} berhasil & stok LCD dipotong!`, 'success');
+      openLcdOrderReceipt(trx);
     }
 
-    function openLcdOrderReceipt(order) {
-      const itemsHtml = (order.items || []).map(i => `
-        <div class="flex justify-between gap-2">
-          <span>${i.name} (${i.qty}x)</span>
-          <span class="font-bold shrink-0">${formatRupiah((Number(i.qty) || 1) * (Number(i.sellPrice) || 0))}</span>
-        </div>
-      `).join('');
-
+    function openLcdOrderReceipt(trx) {
       const printArea = document.getElementById('receiptPrintArea');
-      printArea.dataset.receiptCode = order.id;
+      if (!printArea) return;
+
+      const itemsHtml = (trx.items || []).map((item, idx) => {
+        const lineTotal = (Number(item.sellPrice) || 0) * (Number(item.qty) || 1);
+        return `
+          <div class="flex items-start justify-between gap-2 border-b border-dotted border-slate-200 pb-1">
+            <span class="leading-snug">${idx + 1}. ${item.name} (x${item.qty})</span>
+            <span class="font-semibold shrink-0">${formatRupiah(lineTotal)}</span>
+          </div>
+        `;
+      }).join('');
+
+      printArea.dataset.receiptCode = trx.id;
       printArea.innerHTML = `
         <div class="text-center border-b border-dashed border-slate-400 pb-3 mb-3">
           <div class="font-extrabold text-sm text-slate-900">${appState.settings.shopName}</div>
           <div class="text-[11px] text-slate-600 mt-0.5">${appState.settings.shopAddress}</div>
         </div>
         <div class="space-y-1 text-[11px] border-b border-dashed border-slate-400 pb-3 mb-3">
-          <div class="flex justify-between"><span>NO. ORDER:</span><span class="font-bold">${order.id}</span></div>
-          <div class="flex justify-between"><span>TANGGAL  :</span><span>${order.date}</span></div>
-          <div class="flex justify-between"><span>PEMBELI  :</span><span class="font-bold">${order.buyerName}</span></div>
+          <div class="flex justify-between"><span>NO. ORDER:</span><span class="font-bold">${trx.id}</span></div>
+          <div class="flex justify-between"><span>TANGGAL  :</span><span>${trx.date}</span></div>
+          <div class="flex justify-between"><span>PEMBELI  :</span><span class="font-bold">${trx.buyerName}</span></div>
+          ${trx.buyerPhone ? `<div class="flex justify-between"><span>NO. WA   :</span><span>${trx.buyerPhone}</span></div>` : ''}
         </div>
-        <div class="space-y-1 text-[11px] border-b border-dashed border-slate-400 pb-3 mb-3">
-          ${itemsHtml}
+        <div class="space-y-1.5 text-[11px] border-b border-dashed border-slate-400 pb-3 mb-3">
+          <div class="text-slate-500 mb-1">RINCIAN ITEM LCD:</div>
+          <div class="space-y-1">${itemsHtml}</div>
+          ${trx.note ? `<div class="pt-1"><span class="text-slate-500">CATATAN:</span> <span>${trx.note}</span></div>` : ''}
         </div>
         <div class="flex justify-between items-center text-sm font-extrabold text-slate-900 pb-3 border-b border-dashed border-slate-400">
           <span>TOTAL BAYAR:</span>
-          <span>${formatRupiah(order.totalSell)}</span>
+          <span>${formatRupiah(trx.totalSell)}</span>
         </div>
         <div class="text-center text-[10px] text-slate-500 mt-3 space-y-1">
-          <p class="font-semibold text-slate-700">${order.note}</p>
-          <p>Segel rusak / bekas lem / fleksibel sobek garansi batal.</p>
-          <p class="font-bold text-slate-800 pt-1">Terima Kasih Telah Berbelanja!</p>
+          <p>Garansi berlaku sesuai ketentuan segel & fisik LCD.</p>
+          <p class="font-bold text-slate-800 pt-1">Terima Kasih Atas Kepercayaan Anda!</p>
         </div>
       `;
 
+      const itemsSummary = (trx.items || []).map((i, idx) => `${idx + 1}. ${i.name} (${i.qty}x) — *${formatRupiah((Number(i.sellPrice) || 0) * (Number(i.qty) || 1))}*`).join('\n');
+      const waText = `Halo Kak *${trx.buyerName}*,\n\nNota Order LCD dari *${appState.settings.shopName}*:\nNo. Order: *${trx.id}*\nTanggal: ${trx.date}\n\nItem:\n${itemsSummary}\n\nTotal Bayar: *${formatRupiah(trx.totalSell)}*\nCatatan: ${trx.note}\n\nTerima kasih! 🙏`;
+
       const waBtn = document.getElementById('receiptWhatsappBtn');
-      waBtn.onclick = () => {
-        const listText = order.items.map(i => `- LCD ${i.name} (${i.qty}x) = ${formatRupiah(i.qty * i.sellPrice)}`).join('\n');
-        const msg = `Halo Kak *${order.buyerName}*,\nTerima kasih sudah order sparepart LCD di *${appState.settings.shopName}*:\n\nNo. Order: *${order.id}*\n${listText}\n*Total: ${formatRupiah(order.totalSell)}*\n\nCatatan: ${order.note}`;
-        shareReceiptImageAndWhatsApp(order.buyerPhone, msg);
-      };
+      if (waBtn) {
+        waBtn.onclick = () => shareReceiptImageAndWhatsApp(trx.buyerPhone || '', waText);
+      }
 
       document.getElementById('receiptModal').classList.remove('hidden');
       lucide.createIcons();
@@ -2996,40 +3545,40 @@ function getRowsData(sheet) {
 
     function openAddLcdModal() {
       document.getElementById('addLcdModal').classList.remove('hidden');
+      lucide.createIcons();
     }
 
     function handleAddNewLcdItem(e) {
       e.preventDefault();
+      const name = document.getElementById('newLcdName').value.trim();
+      const brand = document.getElementById('newLcdBrand').value;
+      const quality = document.getElementById('newLcdQuality').value.trim() || 'OG / Incell';
+      const price = Math.max(0, Number(document.getElementById('newLcdPrice').value) || 0);
+      const stock = Math.max(0, Number(document.getElementById('newLcdStock').value) || 0);
+
+      if (!name) return;
+
       const newItem = {
-        id: 'LCD-' + String(appState.lcdCatalog.length + 1).padStart(3, '0'),
-        name: document.getElementById('newLcdName').value.trim(),
-        brand: document.getElementById('newLcdBrand').value,
-        quality: document.getElementById('newLcdQuality').value.trim(),
-        price: Number(document.getElementById('newLcdPrice').value) || 0,
-        stock: Number(document.getElementById('newLcdStock').value) || 0,
-        notes: ''
+        id: String(Math.floor(100000 + Math.random() * 900000)),
+        name,
+        brand,
+        quality,
+        price,
+        stock,
+        notes: 'LCD Bergaransi SEGEL WAJIB ADA'
       };
 
       appState.lcdCatalog.unshift(newItem);
       saveToLocalStorage();
-      pushToGoogleSheets({ action: 'updateStokLCD', id: newItem.id, stock: newItem.stock });
-
+      e.target.reset();
       closeModal('addLcdModal');
       refreshAllViews();
-      showToast(`Tipe LCD ${newItem.name} ditambahkan ke katalog!`, 'success');
+      showToast(`Tipe LCD "${name}" ditambahkan ke katalog!`, 'success');
     }
 
-    // =========================================================================
-    // 9. REFRESH SEMUA TAMPILAN & BOOTSTRAP
-    // =========================================================================
     function closeModal(modalId) {
-      const modal = document.getElementById(modalId);
-      if (modal) {
-        modal.classList.add('hidden');
-      }
-      if (modalId === 'newServiceModal') {
-        editingServiceId = null;
-      }
+      const el = document.getElementById(modalId);
+      if (el) el.classList.add('hidden');
     }
 
     function refreshAllViews() {
@@ -3038,6 +3587,7 @@ function getRowsData(sheet) {
       renderServicesTable();
       renderLcdCatalog();
       renderLcdCart();
+      renderHutangPiutang();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
