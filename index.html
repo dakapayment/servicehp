@@ -838,7 +838,7 @@ function getRowsData(sheet) {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Tipe / Merk HP *</label>
-            <input type="text" id="srvDevice" required placeholder="Contoh: Oppo A5s / Vivo Y12" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1565c0]">
+            <input type="text" id="srvDevice" required onkeydown="handleDeviceSearchEnter(event, this.value)" placeholder="Contoh: Oppo A5s / Vivo Y12 (Tekan Enter cari stok)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1565c0]">
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Kerusakan / Keluhan *</label>
@@ -848,28 +848,56 @@ function getRowsData(sheet) {
 
         <!-- Pilihan Stok LCD Otomatis -->
         <div class="p-4 rounded-xl bg-blue-50/60 border border-royal-100 space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
             <label class="text-xs font-bold text-[#1565c0] flex items-center gap-1.5">
-              <i data-lucide="layers" class="w-4 h-4"></i> Ambil dari Stok LCD Katalog (Opsional)
+              <i data-lucide="layers" class="w-4 h-4"></i> Rincian Part / Jasa Servis (Bisa Lebih dari 2 Item)
             </label>
-            <span class="text-[11px] text-slate-500">Stok LCD otomatis berkurang 1 jika dipilih</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="addServicePartRow()" class="px-2.5 py-1 rounded-lg bg-[#1565c0] hover:bg-[#1254a1] text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer">
+                <i data-lucide="plus" class="w-3 h-3"></i> Tambah Part / Jasa
+              </button>
+              <span class="text-[11px] text-slate-500">Stok LCD katalog otomatis berkurang 1 per item</span>
+            </div>
           </div>
-          <select id="srvLcdSelect" onchange="handleServiceLcdSelection()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-[#1565c0]">
-            <option value="">-- Tidak pakai stok LCD katalog / Input manual --</option>
-          </select>
+
+          <div id="srvPartsListContainer" class="space-y-2.5">
+            <!-- Rendered dynamically via JS -->
+          </div>
+          <div id="srvQuickStockResults" class="hidden pt-1 space-y-1.5">
+            <!-- Hasil pencarian stok LCD saat tekan Enter -->
+          </div>
+        </div>
+
+        <!-- Pilihan Stok LCD Otomatis -->
+        <div class="p-4 rounded-xl bg-blue-50/60 border border-royal-100 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <label class="text-xs font-bold text-[#1565c0] flex items-center gap-1.5">
+              <i data-lucide="layers" class="w-4 h-4"></i> Rincian Part / Jasa Servis (Bisa Lebih dari 2 Item)
+            </label>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="addServicePartRow()" class="px-2.5 py-1 rounded-lg bg-[#1565c0] hover:bg-[#1254a1] text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer">
+                <i data-lucide="plus" class="w-3 h-3"></i> Tambah Part / Jasa
+              </button>
+              <span class="text-[11px] text-slate-500">Stok LCD katalog otomatis berkurang 1 per item</span>
+            </div>
+          </div>
+
+          <div id="srvPartsListContainer" class="space-y-2.5">
+            <!-- Rendered dynamically via JS -->
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Modal Sparepart (Rp)</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Total Modal Part (Rp)</label>
             <input type="number" id="srvModal" value="0" min="0" oninput="calculateServiceProfitPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-[#1565c0]">
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Harga Servis / Jasa (Rp) *</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Total Harga Servis (Rp) *</label>
             <input type="number" id="srvPrice" required value="0" min="0" oninput="calculateServiceProfitPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-[#1565c0] focus:outline-none focus:border-[#1565c0]">
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Estimasi Profit Bersih</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Total Keuntungan Bersih</label>
             <div id="srvProfitPreview" class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-extrabold text-emerald-700">
               Rp 0
             </div>
@@ -1138,6 +1166,7 @@ function getRowsData(sheet) {
 
     let revenueChartInstance = null;
     let statusChartInstance = null;
+    let editingServiceId = null;
 
     // Inisialisasi Data Awal sebelum sinkronisasi Google Sheet selesai
     function loadInitialData() {
@@ -1385,6 +1414,27 @@ function getRowsData(sheet) {
                 const modal = parseRupiahNumber(s.modal);
                 const price = parseRupiahNumber(s.harga ?? s.price);
                 const lcdId = String(s.lcd_id || s.lcdId || '');
+                const rawPartName = String(s.partName || s.sparepart || '');
+                let parsedParts = [];
+                if (rawPartName) {
+                  parsedParts = rawPartName.split(' | ').map((chunk, cIdx) => {
+                    const m = chunk.match(/^(.*?)\s*\(Modal:\s*([\d.,]+)\s*\/\s*Harga:\s*([\d.,]+)\)$/i);
+                    if (m) {
+                      return {
+                        id: cIdx === 0 ? lcdId : '',
+                        name: m[1].trim(),
+                        modal: parseRupiahNumber(m[2]),
+                        price: parseRupiahNumber(m[3])
+                      };
+                    }
+                    return {
+                      id: cIdx === 0 ? lcdId : '',
+                      name: chunk.trim(),
+                      modal: cIdx === 0 ? modal : 0,
+                      price: cIdx === 0 ? price : 0
+                    };
+                  });
+                }
                 const lcdItem = appState.lcdCatalog.find(c => String(c.id) === lcdId);
                 return {
                   id: String(s.id || `SRV-${idx + 1}`),
@@ -1394,7 +1444,8 @@ function getRowsData(sheet) {
                   device: String(s.tipe_hp || s.device || ''),
                   issue: String(s.kerusakan || s.issue || ''),
                   lcdId: lcdId,
-                  partName: lcdItem ? `LCD ${lcdItem.name} (${lcdItem.quality})` : String(s.partName || ''),
+                  parts: parsedParts,
+                  partName: rawPartName || (lcdItem ? `LCD ${lcdItem.name} (${lcdItem.quality})` : ''),
                   modal: modal,
                   price: price,
                   profit: price - modal,
@@ -1739,8 +1790,8 @@ function getRowsData(sheet) {
       tbody.innerHTML = filtered.map(srv => `
         <tr class="hover:bg-slate-50/90 transition-colors">
           <td class="py-3.5 px-4">
-            <span class="font-mono font-bold text-xs text-[#1565c0] block">${srv.id}</span>
-            <span class="text-[11px] text-slate-400">${srv.date}</span>
+            <div class="font-mono font-bold text-xs text-[#1565c0]">${srv.id}</div>
+            <div class="text-[11px] text-slate-400">${srv.date}</div>
           </td>
           <td class="py-3.5 px-4">
             <div class="font-bold text-slate-800">${srv.customerName}</div>
@@ -1752,7 +1803,16 @@ function getRowsData(sheet) {
             ${srv.notes ? `<div class="text-[11px] text-slate-400 italic mt-0.5">Catatan: ${srv.notes}</div>` : ''}
           </td>
           <td class="py-3.5 px-4">
-            ${srv.partName ? `<span class="inline-block px-2.5 py-1 rounded-lg bg-blue-50 text-[#1565c0] text-xs font-semibold">${srv.partName}</span>` : '<span class="text-xs text-slate-400">Jasa / Manual</span>'}
+            ${
+              Array.isArray(srv.parts) && srv.parts.length > 0
+                ? `<div class="space-y-1">${srv.parts.map(p => `
+                    <div class="px-2 py-1 rounded-lg bg-blue-50/90 border border-blue-100 text-[11px]">
+                      <div class="font-bold text-[#1565c0]">${p.name}</div>
+                      <div class="text-slate-600">Modal: ${formatRupiah(p.modal)} • Harga: <span class="font-semibold text-slate-800">${formatRupiah(p.price)}</span></div>
+                    </div>
+                  `).join('')}</div>`
+                : (srv.partName ? `<span class="inline-block px-2.5 py-1 rounded-lg bg-blue-50 text-[#1565c0] text-xs font-semibold">${srv.partName}</span>` : '<span class="text-xs text-slate-400">Jasa / Manual</span>')
+            }
           </td>
           <td class="py-3.5 px-4">
             <div class="text-xs text-slate-500">Modal: ${formatRupiah(srv.modal)}</div>
@@ -1764,21 +1824,21 @@ function getRowsData(sheet) {
               <option value="Menunggu" ${srv.status === 'Menunggu' ? 'selected' : ''}>⏳ Menunggu</option>
               <option value="Sedang Diproses" ${srv.status === 'Sedang Diproses' ? 'selected' : ''}>🔧 Sedang Diproses</option>
               <option value="Siap Diambil" ${srv.status === 'Siap Diambil' ? 'selected' : ''}>✅ Siap Diambil</option>
-              <option value="Selesai" ${srv.status === 'Selesai' || srv.status === 'Diambil' ? 'selected' : ''}>🎉 Selesai</option>
+              <option value="Selesai" ${srv.status === 'Diambil' || srv.status === 'Selesai' ? 'selected' : ''}>✔️ Selesai</option>
               <option value="Batal" ${srv.status === 'Batal' ? 'selected' : ''}>❌ Batal</option>
             </select>
           </td>
-          <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1.5">
-            <button onclick="openServiceReceipt('${srv.id}')" title="Cetak Nota" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
+          <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
+            <button onclick="openServiceReceipt('${srv.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
               <i data-lucide="printer" class="w-3.5 h-3.5"></i> Nota
             </button>
-            <button onclick="sendServiceWhatsApp('${srv.id}')" title="Kirim WA" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
+            <button onclick="sendServiceWhatsApp('${srv.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
               <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WA
             </button>
-            <button onclick="openEditServiceModal('${srv.id}')" title="Edit Data Servis & Pelanggan" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white border border-amber-200 hover:border-amber-500 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer">
+            <button onclick="openEditServiceModal('${srv.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
               <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit
             </button>
-            <button onclick="openDeleteServiceModal('${srv.id}')" title="Hapus Data Servis" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer">
+            <button onclick="openDeleteServiceModal('${srv.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
             </button>
           </td>
@@ -1787,7 +1847,264 @@ function getRowsData(sheet) {
       lucide.createIcons();
     }
 
-    let editingServiceId = null;
+    function buildLcdSelectOptions(selectedId = '', includeOutOfStock = false, searchQuery = '') {
+      const q = String(searchQuery || '').toLowerCase().trim();
+      const list = (includeOutOfStock
+        ? appState.lcdCatalog
+        : appState.lcdCatalog.filter(item => Number(item.stock) > 0 || String(item.id) === String(selectedId))
+      ).filter(item => {
+        if (!q || String(item.id) === String(selectedId)) return true;
+        return String(item.name || '').toLowerCase().includes(q) ||
+          String(item.brand || '').toLowerCase().includes(q) ||
+          String(item.quality || '').toLowerCase().includes(q);
+      });
+
+      return `<option value="">-- Pilih dari Stok LCD Katalog (Opsional) --</option>` +
+        list.map(item => {
+          const isSel = selectedId && String(item.id) === String(selectedId) ? 'selected' : '';
+          return `<option value="${item.id}" ${isSel}>${item.name} — Modal: ${formatRupiah(item.price)} [Stok: ${item.stock}]</option>`;
+        }).join('');
+    }
+
+    function filterPartRowLcdOptions(rowId, searchVal) {
+      const row = document.getElementById(rowId);
+      if (!row) return;
+      const selectEl = row.querySelector('select[data-role="part-lcd-select"]');
+      if (!selectEl) return;
+      const currentSelected = selectEl.value || row.dataset.lcdId || '';
+      selectEl.innerHTML = buildLcdSelectOptions(currentSelected, Boolean(editingServiceId), searchVal);
+    }
+
+    function handlePartSearchEnter(event, rowId, searchVal) {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      filterPartRowLcdOptions(rowId, searchVal);
+      renderQuickStockMatches(searchVal, rowId);
+    }
+
+    function handleDeviceSearchEnter(event, deviceVal) {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      const firstRow = document.querySelector('#srvPartsListContainer > div');
+      const targetRowId = firstRow ? firstRow.id : null;
+      if (targetRowId) {
+        const searchInput = firstRow.querySelector('input[data-role="part-lcd-search"]');
+        if (searchInput) searchInput.value = deviceVal;
+        filterPartRowLcdOptions(targetRowId, deviceVal);
+      }
+      renderQuickStockMatches(deviceVal, targetRowId);
+    }
+
+    function renderQuickStockMatches(keyword, targetRowId = null) {
+      const box = document.getElementById('srvQuickStockResults');
+      if (!box) return;
+
+      const q = String(keyword || '').toLowerCase().trim();
+      if (!q) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
+      const matches = appState.lcdCatalog.filter(item =>
+        String(item.name || '').toLowerCase().includes(q) ||
+        String(item.brand || '').toLowerCase().includes(q) ||
+        String(item.quality || '').toLowerCase().includes(q) ||
+        String(item.id || '').toLowerCase().includes(q)
+      );
+
+      box.classList.remove('hidden');
+
+      if (matches.length === 0) {
+        box.innerHTML = `
+          <div class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-500 flex items-center justify-between">
+            <span>Tidak ditemukan stok LCD yang mengandung "<strong>${keyword}</strong>".</span>
+            <button type="button" onclick="clearQuickStockMatches()" class="text-[11px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer">Tutup</button>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between text-[11px] font-bold text-[#1565c0] px-1">
+          <span>Hasil Stok LCD Mengandung "${keyword}" (${matches.length} tipe) — Klik untuk pilih:</span>
+          <button type="button" onclick="clearQuickStockMatches()" class="text-slate-500 hover:text-slate-800 font-semibold cursor-pointer">Tutup</button>
+        </div>
+        <div class="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+          ${matches.map(item => {
+            const stockNum = Number(item.stock) || 0;
+            const outOfStock = stockNum <= 0;
+            return `
+              <div class="p-2.5 rounded-xl bg-white border ${outOfStock ? 'border-rose-200 opacity-75' : 'border-blue-200 hover:border-[#1565c0]'} flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-900 truncate">${item.name}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${item.brand} • ${item.quality}</div>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <div class="text-right">
+                    <div class="font-bold text-[#1565c0]">Modal ${formatRupiah(item.price)}</div>
+                    <div class="text-[10px] font-bold ${outOfStock ? 'text-rose-600' : 'text-emerald-600'}">Stok: ${stockNum}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="selectQuickStockItem('${item.id}', '${targetRowId || ''}')"
+                    ${outOfStock && !editingServiceId ? 'disabled' : ''}
+                    class="px-2.5 py-1.5 rounded-lg bg-[#1565c0] hover:bg-[#1254a1] disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-bold cursor-pointer">
+                    Pilih
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function clearQuickStockMatches() {
+      const box = document.getElementById('srvQuickStockResults');
+      if (box) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+      }
+    }
+
+    function selectQuickStockItem(lcdId, targetRowId = '') {
+      let rowId = targetRowId;
+      if (!rowId || !document.getElementById(rowId)) {
+        const rows = Array.from(document.querySelectorAll('#srvPartsListContainer > div'));
+        const emptyRow = rows.find(r => !(r.querySelector('select')?.value) && !(r.querySelector('[data-role="part-name"]')?.value || '').trim());
+        rowId = emptyRow ? emptyRow.id : (rows[0]?.id || '');
+      }
+      if (!rowId) {
+        addServicePartRow();
+        const rows = Array.from(document.querySelectorAll('#srvPartsListContainer > div'));
+        rowId = rows[rows.length - 1]?.id || '';
+      }
+
+      const row = document.getElementById(rowId);
+      if (!row) return;
+
+      const selectEl = row.querySelector('select[data-role="part-lcd-select"]');
+      if (selectEl) {
+        if (!Array.from(selectEl.options).some(o => String(o.value) === String(lcdId))) {
+          selectEl.innerHTML = buildLcdSelectOptions(lcdId, true);
+        }
+        selectEl.value = String(lcdId);
+      }
+      handlePartRowLcdChange(rowId, lcdId);
+      clearQuickStockMatches();
+      showToast('Stok LCD dipilih ke rincian part servis.', 'success');
+    }
+
+    function addServicePartRow(partData = null) {
+      const container = document.getElementById('srvPartsListContainer');
+      if (!container) return;
+
+      const rowId = 'srv-part-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+      const part = partData || { id: '', name: '', modal: 0, price: 0 };
+
+      const rowDiv = document.createElement('div');
+      rowDiv.id = rowId;
+      rowDiv.dataset.lcdId = part.id || '';
+      rowDiv.className = 'p-3 rounded-xl bg-white border border-slate-200 space-y-2 shadow-2xs';
+      rowDiv.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+          <div class="sm:col-span-4 relative">
+            <input type="text" data-role="part-lcd-search" oninput="filterPartRowLcdOptions('${rowId}', this.value)" onkeydown="handlePartSearchEnter(event, '${rowId}', this.value)" placeholder="Ketik merek/tipe + Enter..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-blue-50/40 text-xs focus:outline-none focus:border-[#1565c0]">
+          </div>
+          <div class="sm:col-span-7">
+            <select data-role="part-lcd-select" onchange="handlePartRowLcdChange('${rowId}', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 focus:outline-none focus:border-[#1565c0]">
+              ${buildLcdSelectOptions(part.id || '', Boolean(editingServiceId))}
+            </select>
+          </div>
+          <div class="sm:col-span-1 flex justify-end">
+            <button type="button" onclick="removeServicePartRow('${rowId}')" title="Hapus Item Part" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 cursor-pointer">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <div class="sm:col-span-6">
+            <input type="text" data-role="part-name" value="${(part.name || '').replace(/"/g, '&quot;')}" oninput="syncTotalsFromParts()" placeholder="Nama part / jasa (misal: LCD, Konektor Cas, Baterai)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-[#1565c0]">
+          </div>
+          <div class="sm:col-span-3">
+            <input type="number" data-role="part-modal" value="${Number(part.modal) || 0}" min="0" oninput="syncTotalsFromParts()" placeholder="Modal" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1565c0]">
+          </div>
+          <div class="sm:col-span-3">
+            <input type="number" data-role="part-price" value="${Number(part.price) || 0}" min="0" oninput="syncTotalsFromParts()" placeholder="Harga Jual" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-[#1565c0] focus:outline-none focus:border-[#1565c0]">
+          </div>
+        </div>
+      `;
+      container.appendChild(rowDiv);
+      lucide.createIcons();
+      syncTotalsFromParts();
+    }
+
+    function removeServicePartRow(rowId) {
+      const el = document.getElementById(rowId);
+      if (el) el.remove();
+      syncTotalsFromParts();
+    }
+
+    function handlePartRowLcdChange(rowId, lcdId) {
+      const row = document.getElementById(rowId);
+      if (!row) return;
+      row.dataset.lcdId = lcdId || '';
+      if (!lcdId) return;
+
+      const lcdItem = appState.lcdCatalog.find(i => String(i.id) === String(lcdId));
+      if (!lcdItem) return;
+
+      const nameInput = row.querySelector('[data-role="part-name"]');
+      const modalInput = row.querySelector('[data-role="part-modal"]');
+      const priceInput = row.querySelector('[data-role="part-price"]');
+
+      if (nameInput) nameInput.value = `LCD ${lcdItem.name}`;
+      if (modalInput) modalInput.value = Number(lcdItem.price) || 0;
+      if (priceInput) priceInput.value = (Number(lcdItem.price) || 0) + 125000;
+
+      if (!document.getElementById('srvDevice').value) {
+        document.getElementById('srvDevice').value = lcdItem.name;
+      }
+      syncTotalsFromParts();
+    }
+
+    function collectServicePartsFromUI() {
+      const container = document.getElementById('srvPartsListContainer');
+      if (!container) return [];
+      const rows = Array.from(container.children);
+      const parts = [];
+
+      rows.forEach(row => {
+        const selectEl = row.querySelector('select');
+        const lcdId = selectEl ? selectEl.value : (row.dataset.lcdId || '');
+        const name = (row.querySelector('[data-role="part-name"]')?.value || '').trim();
+        const modal = Number(row.querySelector('[data-role="part-modal"]')?.value) || 0;
+        const price = Number(row.querySelector('[data-role="part-price"]')?.value) || 0;
+
+        if (name || lcdId || modal > 0 || price > 0) {
+          parts.push({
+            id: lcdId || '',
+            name: name || (lcdId ? `LCD #${lcdId}` : 'Part / Jasa Servis'),
+            modal,
+            price
+          });
+        }
+      });
+
+      return parts;
+    }
+
+    function syncTotalsFromParts() {
+      const parts = collectServicePartsFromUI();
+      if (parts.length > 0) {
+        const totalModal = parts.reduce((sum, p) => sum + (Number(p.modal) || 0), 0);
+        const totalPrice = parts.reduce((sum, p) => sum + (Number(p.price) || 0), 0);
+        document.getElementById('srvModal').value = totalModal;
+        document.getElementById('srvPrice').value = totalPrice;
+      }
+      calculateServiceProfitPreview();
+    }
 
     function openEditServiceModal(id) {
       const srv = appState.services.find(s => String(s.id).trim() === String(id).trim());
@@ -1806,12 +2123,19 @@ function getRowsData(sheet) {
       document.getElementById('srvStatus').value = srv.status === 'Diambil' ? 'Selesai' : (srv.status || 'Menunggu');
       document.getElementById('srvNotes').value = srv.notes || '';
 
-      const select = document.getElementById('srvLcdSelect');
-      select.innerHTML = `<option value="">-- Tidak pakai stok LCD katalog / Pertahankan sparepart --</option>` +
-        appState.lcdCatalog.map(item => {
-          const selectedAttr = String(item.id) === String(srv.lcdId) ? 'selected' : '';
-          return `<option value="${item.id}" ${selectedAttr}>${item.name} — Modal: ${formatRupiah(item.price)} [Stok: ${item.stock}]</option>`;
-        }).join('');
+      const container = document.getElementById('srvPartsListContainer');
+      container.innerHTML = '';
+      const existingParts = Array.isArray(srv.parts) && srv.parts.length > 0
+        ? srv.parts
+        : (srv.partName || srv.lcdId || Number(srv.modal) > 0 || Number(srv.price) > 0
+          ? [{ id: srv.lcdId || '', name: srv.partName || srv.issue || 'Part / Jasa', modal: Number(srv.modal) || 0, price: Number(srv.price) || 0 }]
+          : []);
+
+      if (existingParts.length > 0) {
+        existingParts.forEach(p => addServicePartRow(p));
+      } else {
+        addServicePartRow();
+      }
 
       calculateServiceProfitPreview();
       document.querySelector('#newServiceModal h3').textContent = `Edit Data Servis (${srv.id})`;
@@ -1854,59 +2178,30 @@ function getRowsData(sheet) {
       document.getElementById('srvPrice').value = 0;
       document.getElementById('srvProfitPreview').textContent = 'Rp 0';
 
-      const select = document.getElementById('srvLcdSelect');
-      const availableLcds = appState.lcdCatalog.filter(item => Number(item.stock) > 0);
-      select.innerHTML = `<option value="">-- Tidak pakai stok LCD katalog / Input manual --</option>` +
-        availableLcds.map(item => `<option value="${item.id}">${item.name} — Modal: ${formatRupiah(item.price)} [Stok: ${item.stock}]</option>`).join('');
+      const container = document.getElementById('srvPartsListContainer');
+      container.innerHTML = '';
+      addServicePartRow();
+      addServicePartRow();
 
       document.getElementById('newServiceModal').classList.remove('hidden');
+      lucide.createIcons();
     }
-
-    function closeModal(modalId) {
-      if (modalId === 'newServiceModal') {
-        editingServiceId = null;
-        document.querySelector('#newServiceModal h3').textContent = 'Input Data Servis Masuk';
-        document.querySelector('#newServiceForm button[type="submit"] span').textContent = 'Simpan Servis & Cetak Nota';
-      }
-      document.getElementById(modalId).classList.add('hidden');
-    }
-
-    function handleServiceLcdSelection() {
-      const lcdId = document.getElementById('srvLcdSelect').value;
-      if (!lcdId) return;
-      const lcdItem = appState.lcdCatalog.find(i => i.id === lcdId);
-      if (lcdItem) {
-        document.getElementById('srvModal').value = lcdItem.price;
-        const suggestedPrice = Number(lcdItem.price) + 125000;
-        document.getElementById('srvPrice').value = suggestedPrice;
-        if (!document.getElementById('srvDevice').value) {
-          document.getElementById('srvDevice').value = lcdItem.name;
-        }
-        if (!document.getElementById('srvIssue').value) {
-          document.getElementById('srvIssue').value = `Ganti LCD ${lcdItem.name}`;
-        }
-        calculateServiceProfitPreview();
-      }
-    }
-
-    function calculateServiceProfitPreview() {
-      const modal = Number(document.getElementById('srvModal').value) || 0;
-      const price = Number(document.getElementById('srvPrice').value) || 0;
-      const profit = price - modal;
-      const el = document.getElementById('srvProfitPreview');
-      el.textContent = formatRupiah(profit);
-      el.className = profit >= 0 
-        ? 'w-full px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-extrabold text-emerald-700'
-        : 'w-full px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-sm font-extrabold text-rose-700';
-    }
-
     function handleCreateService(e) {
       e.preventDefault();
-      const lcdId = document.getElementById('srvLcdSelect').value;
-      const lcdItem = lcdId ? appState.lcdCatalog.find(i => String(i.id) === String(lcdId)) : null;
-      const modal = Number(document.getElementById('srvModal').value) || 0;
-      const price = Number(document.getElementById('srvPrice').value) || 0;
+      const parts = collectServicePartsFromUI();
+      const primaryLcdPart = parts.find(p => p.id);
+      const lcdId = primaryLcdPart ? primaryLcdPart.id : '';
+
+      const partsModalSum = parts.reduce((sum, p) => sum + (Number(p.modal) || 0), 0);
+      const partsPriceSum = parts.reduce((sum, p) => sum + (Number(p.price) || 0), 0);
+
+      const modal = parts.length > 0 ? partsModalSum : (Number(document.getElementById('srvModal').value) || 0);
+      const price = parts.length > 0 ? partsPriceSum : (Number(document.getElementById('srvPrice').value) || 0);
       const profit = price - modal;
+
+      const partSummaryText = parts.length > 0
+        ? parts.map(p => `${p.name} (Modal: ${formatRupiah(p.modal)} / Harga: ${formatRupiah(p.price)})`).join(' | ')
+        : '';
 
       if (editingServiceId) {
         const idx = appState.services.findIndex(s => String(s.id).trim() === String(editingServiceId).trim());
@@ -1922,7 +2217,8 @@ function getRowsData(sheet) {
           device: document.getElementById('srvDevice').value.trim(),
           issue: document.getElementById('srvIssue').value.trim(),
           lcdId: lcdId || existingSrv.lcdId || '',
-          partName: lcdItem ? `LCD ${lcdItem.name}` : existingSrv.partName,
+          parts: parts,
+          partName: partSummaryText || existingSrv.partName,
           modal: modal,
           price: price,
           profit: profit,
@@ -1946,7 +2242,7 @@ function getRowsData(sheet) {
             modal: updatedSrv.modal,
             harga: updatedSrv.price,
             status: updatedSrv.status,
-            catatan: updatedSrv.notes
+            catatan: [updatedSrv.partName, updatedSrv.notes].filter(Boolean).join(' • ')
           }
         });
 
@@ -1964,7 +2260,8 @@ function getRowsData(sheet) {
         device: document.getElementById('srvDevice').value.trim(),
         issue: document.getElementById('srvIssue').value.trim(),
         lcdId: lcdId || '',
-        partName: lcdItem ? `LCD ${lcdItem.name}` : '',
+        parts: parts,
+        partName: partSummaryText,
         modal: modal,
         price: price,
         profit: profit,
@@ -1972,9 +2269,14 @@ function getRowsData(sheet) {
         notes: document.getElementById('srvNotes').value.trim()
       };
 
-      if (lcdItem && lcdItem.stock > 0) {
-        lcdItem.stock = Number(lcdItem.stock) - 1;
-      }
+      parts.forEach(p => {
+        if (p.id) {
+          const lcdItem = appState.lcdCatalog.find(i => String(i.id) === String(p.id));
+          if (lcdItem && Number(lcdItem.stock) > 0) {
+            lcdItem.stock = Number(lcdItem.stock) - 1;
+          }
+        }
+      });
 
       appState.services.unshift(newSrv);
       saveToLocalStorage();
@@ -1991,7 +2293,7 @@ function getRowsData(sheet) {
           modal: newSrv.modal,
           harga: newSrv.price,
           status: newSrv.status,
-          catatan: newSrv.notes
+          catatan: [newSrv.partName, newSrv.notes].filter(Boolean).join(' • ')
         }
       });
 
@@ -2002,17 +2304,30 @@ function getRowsData(sheet) {
     }
 
     function updateServiceStatus(id, newStatus) {
-      const srv = appState.services.find(s => s.id === id);
+      const srv = appState.services.find(s => String(s.id).trim() === String(id).trim());
       if (!srv) return;
       srv.status = newStatus;
       saveToLocalStorage();
-      pushToGoogleSheets({ action: 'updateStatusServis', id: id, status: newStatus });
+      pushToGoogleSheets({ action: 'updateStatusServis', id: srv.id, status: newStatus });
       refreshAllViews();
-      showToast(`Status ${srv.device} diubah menjadi "${newStatus}"`, 'info');
+      showToast(`Status ${srv.id} diubah menjadi "${newStatus}"`, 'info');
+    }
+
+    function calculateServiceProfitPreview() {
+      const modal = Number(document.getElementById('srvModal').value) || 0;
+      const price = Number(document.getElementById('srvPrice').value) || 0;
+      const profit = price - modal;
+      const el = document.getElementById('srvProfitPreview');
+      el.textContent = formatRupiah(profit);
+      if (profit < 0) {
+        el.className = 'w-full px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-sm font-extrabold text-rose-700';
+      } else {
+        el.className = 'w-full px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-extrabold text-emerald-700';
+      }
     }
 
     function openServiceReceipt(id) {
-      const srv = appState.services.find(s => s.id === id);
+      const srv = appState.services.find(s => String(s.id).trim() === String(id).trim());
       if (!srv) return;
 
       const printArea = document.getElementById('receiptPrintArea');
@@ -2031,7 +2346,11 @@ function getRowsData(sheet) {
         <div class="space-y-1.5 text-[11px] border-b border-dashed border-slate-400 pb-3 mb-3">
           <div><span class="text-slate-500">UNIT HP:</span> <strong class="text-slate-900">${srv.device}</strong></div>
           <div><span class="text-slate-500">KELUHAN:</span> <span>${srv.issue}</span></div>
-          ${srv.partName ? `<div><span class="text-slate-500">SPAREPART:</span> <span>${srv.partName}</span></div>` : ''}
+          ${
+            Array.isArray(srv.parts) && srv.parts.length > 0
+              ? `<div class="pt-1"><div class="text-slate-500 mb-1">RINCIAN PART / JASA:</div><div class="space-y-1">${srv.parts.map((p, idx) => `<div class="flex items-start justify-between gap-2 border-b border-dotted border-slate-200 pb-0.5"><span class="leading-snug">${idx + 1}. ${p.name}</span><span class="font-semibold shrink-0">${formatRupiah(p.price)}</span></div>`).join('')}</div></div>`
+              : (srv.partName ? `<div><span class="text-slate-500">SPAREPART:</span> <span>${srv.partName.replace(/\s*\(Modal:[^)]*\)/gi, '').trim()}</span></div>` : '')
+          }
           <div><span class="text-slate-500">STATUS :</span> <strong class="uppercase">${srv.status}</strong></div>
           ${srv.notes ? `<div><span class="text-slate-500">CATATAN:</span> <span>${srv.notes}</span></div>` : ''}
         </div>
@@ -2042,7 +2361,7 @@ function getRowsData(sheet) {
         <div class="text-center text-[10px] text-slate-500 mt-3 space-y-1">
           <p>Harap bawa nota ini saat pengambilan unit.</p>
           <p>Garansi servis berlaku sesuai ketentuan konter.</p>
-          <p class="font-bold text-slate-700 pt-1">Terima Kasih Atas Kepercayaan Anda!</p>
+          <p class="font-bold text-slate-800 pt-1">Terima Kasih Atas Kepercayaan Anda!</p>
         </div>
       `;
 
@@ -2054,14 +2373,17 @@ function getRowsData(sheet) {
     }
 
     function buildServiceWhatsAppText(srv) {
-      let statusMsg = `saat ini dalam status *${srv.status}*`;
-      if (srv.status === 'Siap Diambil') {
-        statusMsg = `sudah *SELESAI & SIAP DIAMBIL* di konter kami ✅`;
-      } else if (srv.status === 'Sedang Diproses') {
-        statusMsg = `sedang *DIPROSES* oleh teknisi kami 🔧`;
-      }
+      let statusMsg = 'sedang dalam antrean';
+      if (srv.status === 'Sedang Diproses') statusMsg = 'sedang dalam proses pengerjaan teknisi';
+      if (srv.status === 'Siap Diambil') statusMsg = 'sudah SELESAI & SIAP DIAMBIL';
+      if (srv.status === 'Selesai' || srv.status === 'Diambil') statusMsg = 'sudah selesai dan diambil';
+      if (srv.status === 'Batal') statusMsg = 'dibatalkan';
 
-      return `Halo Kak *${srv.customerName}*,\n\nInformasi dari *${appState.settings.shopName}*:\nUnit HP: *${srv.device}*\nNo. Nota: *${srv.id}*\nKeluhan: ${srv.issue}\nStatus Servis: Unit ${statusMsg}.\nTotal Biaya: *${formatRupiah(srv.price)}*\n\nTerima kasih! 🙏`;
+      const partsLines = Array.isArray(srv.parts) && srv.parts.length > 0
+        ? '\nRincian Part / Jasa:\n' + srv.parts.map((p, idx) => `${idx + 1}. ${p.name} — *${formatRupiah(p.price)}*`).join('\n')
+        : '';
+
+      return `Halo Kak *${srv.customerName}*,\n\nInformasi dari *${appState.settings.shopName}*:\nUnit HP: *${srv.device}*\nNo. Nota: *${srv.id}*\nKeluhan: ${srv.issue}${partsLines}\nStatus Servis: Unit ${statusMsg}.\nTotal Biaya: *${formatRupiah(srv.price)}*\n\nTerima kasih! 🙏`;
     }
 
     function formatWaNumber(rawPhone) {
@@ -2143,6 +2465,22 @@ function getRowsData(sheet) {
               color: isBold ? '#0f172a' : (isFooter ? '#64748b' : '#334155'),
               gap: isFooter ? 17 : 19
             });
+          } else if (el.className.includes('flex') && el.className.includes('justify-between') && el.children.length === 2 && !el.querySelector('div')) {
+            const leftSpan = el.children[0];
+            const rightSpan = el.children[1];
+            const leftTxt = (leftSpan?.textContent || '').trim().replace(/\s+/g, ' ');
+            const rightTxt = (rightSpan?.textContent || '').trim().replace(/\s+/g, ' ');
+            if (leftTxt && rightTxt && !/modal/i.test(leftTxt) && !/modal/i.test(rightTxt)) {
+              addBlock({
+                type: 'pair',
+                left: leftTxt,
+                right: rightTxt,
+                bold: (rightSpan?.className || '').includes('font-bold') || (rightSpan?.className || '').includes('font-semibold'),
+                size: 11.5,
+                color: '#1e293b',
+                gap: 20
+              });
+            }
           } else if (el.className.includes('border-dashed') && el.children.length > 0 && blocks.length > 2) {
             const prev = blocks[blocks.length - 1];
             if (prev && prev.type !== 'dashed') {
@@ -2397,8 +2735,8 @@ function getRowsData(sheet) {
 
       if (filtered.length === 0) {
         grid.innerHTML = `
-          <div class="col-span-full bg-white rounded-2xl p-10 border border-slate-200 text-center text-slate-400 text-sm">
-            Tidak ada stok LCD yang sesuai dengan pencarian atau filter.
+          <div class="col-span-full bg-white rounded-2xl p-10 border border-[#e2e8f0] text-center text-slate-400 text-sm">
+            Tidak ada tipe LCD yang cocok dengan pencarian atau filter.
           </div>
         `;
         return;
@@ -2684,6 +3022,16 @@ function getRowsData(sheet) {
     // =========================================================================
     // 9. REFRESH SEMUA TAMPILAN & BOOTSTRAP
     // =========================================================================
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (modal) {
+        modal.classList.add('hidden');
+      }
+      if (modalId === 'newServiceModal') {
+        editingServiceId = null;
+      }
+    }
+
     function refreshAllViews() {
       updateConnectionUI();
       updateDashboardAnalytics();
