@@ -1,0 +1,2306 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daka Service & LCD Manager — Daka Payment</title>
+  
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Chart.js untuk Grafik Dashboard -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            royal: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              300: '#93c5fd',
+              400: '#60a5fa',
+              500: '#3b82f6',
+              600: '#1565c0',
+              700: '#1254a1',
+              800: '#0d47a1',
+              900: '#0a367a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom Scrollbar untuk Tampilan Desktop yang Halus */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Print Styles agar Struk Nota Rapi saat Dicetak */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #receiptPrintArea, #receiptPrintArea * {
+        visibility: visible;
+      }
+      #receiptPrintArea {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        max-width: 80mm;
+        margin: 0;
+        padding: 12px;
+        background: white !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-800 antialiased selection:bg-royal-100 selection:text-royal-800 overflow-x-hidden">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed top-5 right-5 z-[100] flex flex-col gap-2.5 pointer-events-none"></div>
+
+  <!-- Main Desktop Layout Wrapper -->
+  <div class="flex min-h-screen">
+    
+    <!-- Sidebar Kiri Elegan -->
+    <aside class="w-72 bg-white border-r border-[#e2e8f0] flex flex-col justify-between fixed inset-y-0 left-0 z-30 shadow-sm">
+      <div>
+        <!-- Brand Header -->
+        <div class="px-6 py-6 border-b border-slate-100 flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#1565c0] to-[#0d47a1] flex items-center justify-center text-white shadow-md shadow-blue-900/20 shrink-0">
+            <i data-lucide="smartphone-charging" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h1 class="font-extrabold text-slate-900 text-lg tracking-tight leading-tight">Daka Service</h1>
+            <p class="text-xs font-medium text-royal-600 flex items-center gap-1 mt-0.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              Daka Payment System
+            </p>
+          </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="p-4 space-y-1.5">
+          <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Menu Utama</p>
+          
+          <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all bg-royal-50 text-[#1565c0] border border-royal-100 cursor-pointer">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+            <span>Dashboard Utama</span>
+          </button>
+
+          <button onclick="switchTab('service')" id="nav-service" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all border border-transparent cursor-pointer">
+            <div class="flex items-center gap-3">
+              <i data-lucide="wrench" class="w-5 h-5"></i>
+              <span>Antrean & Data Servis</span>
+            </div>
+            <span id="sidebarActiveServiceBadge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-700">0</span>
+          </button>
+
+          <button onclick="switchTab('lcd')" id="nav-lcd" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all border border-transparent cursor-pointer">
+            <div class="flex items-center gap-3">
+              <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+              <span>Kasir / Jualan LCD</span>
+            </div>
+            <span id="sidebarLcdStockBadge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-blue-100 text-royal-700">44</span>
+          </button>
+
+          <div class="pt-4 mt-4 border-t border-slate-100">
+            <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Integrasi & Sistem</p>
+            <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all border border-transparent cursor-pointer">
+              <i data-lucide="database" class="w-5 h-5"></i>
+              <span>Google Sheets & Script</span>
+            </button>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Bottom Connection Status Card -->
+      <div class="p-4 border-t border-slate-100">
+        <div id="connectionStatusCard" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold text-slate-700">Status Database</span>
+            <span id="connectionBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Mode Lokal
+            </span>
+          </div>
+          <p id="connectionDesc" class="text-[11px] text-slate-500 leading-relaxed">
+            Data tersimpan di browser & siap disambungkan ke Google Sheets.
+          </p>
+          <button onclick="syncWithGoogleSheets(true)" class="mt-2.5 w-full py-1.5 px-3 rounded-lg bg-white hover:bg-royal-50 text-[#1565c0] border border-slate-200 hover:border-royal-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5" id="sidebarSyncIcon"></i>
+            <span>Sinkronkan Sheet</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 ml-72 min-h-screen flex flex-col">
+      
+      <!-- Top Header Bar -->
+      <header class="h-16 bg-white/80 backdrop-blur-md border-b border-[#e2e8f0] px-8 flex items-center justify-between sticky top-0 z-20">
+        <div>
+          <h2 id="pageTitle" class="text-lg font-bold text-slate-900">Dashboard Utama</h2>
+          <p id="currentDateDisplay" class="text-xs text-slate-500">Sabtu, 5 Desember 2026</p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button onclick="openNewServiceModal()" class="px-4 py-2 rounded-xl bg-[#1565c0] hover:bg-[#1254a1] text-white text-sm font-semibold flex items-center gap-2 shadow-sm shadow-blue-900/15 transition-all cursor-pointer">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Input Servis Masuk</span>
+          </button>
+          <button onclick="switchTab('lcd')" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-semibold flex items-center gap-2 transition-all cursor-pointer">
+            <i data-lucide="smartphone" class="w-4 h-4 text-[#1565c0]"></i>
+            <span>Order LCD</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Content Container -->
+      <div class="p-8 flex-1 max-w-[1600px] w-full mx-auto">
+
+        <!-- =========================================================
+             TAB 1: DASHBOARD UTAMA
+             ========================================================= -->
+        <section id="tab-dashboard" class="space-y-6">
+          
+          <!-- 5 Kartu KPI Utama -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            <!-- KPI 1: Unit Masuk Hari Ini -->
+            <div class="bg-white rounded-2xl p-5 border border-[#e2e8f0] shadow-xs hover:shadow-md transition-shadow">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Unit Masuk Hari Ini</span>
+                <div class="w-9 h-9 rounded-xl bg-blue-50 text-[#1565c0] flex items-center justify-center">
+                  <i data-lucide="inbox" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <h3 id="kpiTodayUnits" class="text-2xl font-extrabold text-slate-900">0</h3>
+                <span class="text-xs font-medium text-slate-500">Unit HP</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1.5" id="kpiTotalAllUnits">Total keseluruhan: 0 unit</p>
+            </div>
+
+            <!-- KPI 2: Sedang Diproses -->
+            <div class="bg-white rounded-2xl p-5 border border-[#e2e8f0] shadow-xs hover:shadow-md transition-shadow">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Sedang Diproses</span>
+                <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <i data-lucide="cpu" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <h3 id="kpiInProgress" class="text-2xl font-extrabold text-amber-600">0</h3>
+                <span class="text-xs font-medium text-slate-500">Antrean Aktif</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1.5" id="kpiWaitingCount">Menunggu antrean: 0 unit</p>
+            </div>
+
+            <!-- KPI 3: Siap Diambil -->
+            <div class="bg-white rounded-2xl p-5 border border-[#e2e8f0] shadow-xs hover:shadow-md transition-shadow">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Siap Diambil</span>
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <h3 id="kpiReadyPickup" class="text-2xl font-extrabold text-emerald-600">0</h3>
+                <span class="text-xs font-medium text-slate-500">Unit Selesai</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1.5">Menunggu diambil pelanggan</p>
+            </div>
+
+            <!-- KPI 4: Total Omzet Hari Ini -->
+            <div class="bg-white rounded-2xl p-5 border border-[#e2e8f0] shadow-xs hover:shadow-md transition-shadow">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Omzet Hari Ini</span>
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <i data-lucide="wallet" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div>
+                <h3 id="kpiTodayRevenue" class="text-xl font-extrabold text-slate-900 tracking-tight">Rp 0</h3>
+              </div>
+              <p class="text-xs text-slate-400 mt-1.5" id="kpiRevenueBreakdown">Servis & Penjualan LCD</p>
+            </div>
+
+            <!-- KPI 5: Keuntungan Bersih Hari Ini -->
+            <div class="bg-gradient-to-br from-[#1565c0] to-[#0d47a1] rounded-2xl p-5 text-white shadow-md shadow-blue-900/15">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-blue-100 uppercase tracking-wider">Profit Bersih Hari Ini</span>
+                <div class="w-9 h-9 rounded-xl bg-white/15 text-white flex items-center justify-center">
+                  <i data-lucide="trending-up" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div>
+                <h3 id="kpiTodayProfit" class="text-xl font-extrabold text-white tracking-tight">Rp 0</h3>
+              </div>
+              <p class="text-xs text-blue-200 mt-1.5" id="kpiAllTimeProfit">Total profit semua: Rp 0</p>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Grafik Pendapatan & Keuntungan 7 Hari Terakhir -->
+            <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-[#e2e8f0] shadow-xs">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">Pendapatan & Keuntungan 7 Hari Terakhir</h3>
+                  <p class="text-xs text-slate-500">Perbandingan total omzet kotor dengan profit bersih harian (Servis + LCD)</p>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-royal-50 text-[#1565c0] text-xs font-semibold">Update Real-time</span>
+              </div>
+              <div class="h-72 w-full">
+                <canvas id="revenueProfitChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Grafik Distribusi Status Servis -->
+            <div class="bg-white rounded-2xl p-6 border border-[#e2e8f0] shadow-xs flex flex-col justify-between">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Distribusi Status Servis</h3>
+                <p class="text-xs text-slate-500">Proporsi seluruh unit servis di konter</p>
+              </div>
+              <div class="h-56 w-full flex items-center justify-center my-2">
+                <canvas id="statusDistributionChart"></canvas>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
+                <div class="flex items-center justify-between px-2 py-1 rounded bg-slate-50">
+                  <span class="flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>Menunggu</span>
+                  <span id="legendWaiting" class="font-bold text-slate-800">0</span>
+                </div>
+                <div class="flex items-center justify-between px-2 py-1 rounded bg-amber-50/70">
+                  <span class="flex items-center gap-1.5 text-amber-800"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Diproses</span>
+                  <span id="legendProcess" class="font-bold text-amber-800">0</span>
+                </div>
+                <div class="flex items-center justify-between px-2 py-1 rounded bg-emerald-50/70">
+                  <span class="flex items-center gap-1.5 text-emerald-800"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Siap Diambil</span>
+                  <span id="legendReady" class="font-bold text-emerald-800">0</span>
+                </div>
+                <div class="flex items-center justify-between px-2 py-1 rounded bg-blue-50/70">
+                  <span class="flex items-center gap-1.5 text-royal-800"><span class="w-2.5 h-2.5 rounded-full bg-[#1565c0]"></span>Selesai</span>
+                  <span id="legendDone" class="font-bold text-royal-800">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabel Servis Terbaru Hari Ini (Quick Action) -->
+          <div class="bg-white rounded-2xl border border-[#e2e8f0] shadow-xs overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Antrean & Servis Terbaru</h3>
+                <p class="text-xs text-slate-500">Ubah progres pengerjaan secara instan atau kirim notifikasi WhatsApp ke pelanggan</p>
+              </div>
+              <button onclick="switchTab('service')" class="text-xs font-semibold text-[#1565c0] hover:underline flex items-center gap-1 cursor-pointer">
+                Lihat Semua Data Servis <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-5">No. Nota & Tgl</th>
+                    <th class="py-3.5 px-5">Pelanggan</th>
+                    <th class="py-3.5 px-5">Tipe HP & Keluhan</th>
+                    <th class="py-3.5 px-5">Biaya / Profit</th>
+                    <th class="py-3.5 px-5">Status Pengerjaan</th>
+                    <th class="py-3.5 px-5 text-right">Aksi Cepat</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboardRecentServicesBody" class="divide-y divide-slate-100 text-sm">
+                  <!-- Rendered via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- =========================================================
+             TAB 2: ANTREAN & DATA SERVIS
+             ========================================================= -->
+        <section id="tab-service" class="hidden space-y-6">
+          
+          <!-- Filter & Search Bar -->
+          <div class="bg-white rounded-2xl p-5 border border-[#e2e8f0] shadow-xs flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="setServiceStatusFilter('ALL')" data-filter="ALL" class="srv-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1565c0] text-white transition-all cursor-pointer">
+                Semua Status
+              </button>
+              <button onclick="setServiceStatusFilter('Menunggu')" data-filter="Menunggu" class="srv-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer">
+                Menunggu
+              </button>
+              <button onclick="setServiceStatusFilter('Sedang Diproses')" data-filter="Sedang Diproses" class="srv-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer">
+                Sedang Diproses
+              </button>
+              <button onclick="setServiceStatusFilter('Siap Diambil')" data-filter="Siap Diambil" class="srv-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer">
+                Siap Diambil
+              </button>
+              <button onclick="setServiceStatusFilter('Selesai')" data-filter="Selesai" class="srv-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer">
+                Selesai (Diambil)
+              </button>
+              <button onclick="setServiceStatusFilter('Batal')" data-filter="Batal" class="srv-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer">
+                Batal
+              </button>
+            </div>
+
+            <div class="flex items-center gap-3 flex-1 max-w-md">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="serviceSearchInput" oninput="renderServicesTable()" placeholder="Cari nama pelanggan, HP, no. nota, keluhan..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1565c0] focus:ring-2 focus:ring-royal-100">
+              </div>
+              <button onclick="openNewServiceModal()" class="px-4 py-2 rounded-xl bg-[#1565c0] hover:bg-[#1254a1] text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 shadow-xs cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4"></i> Servis Baru
+              </button>
+            </div>
+          </div>
+
+          <!-- Full Service Database Table -->
+          <div class="bg-white rounded-2xl border border-[#e2e8f0] shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">ID Nota & Waktu</th>
+                    <th class="py-3.5 px-4">Pelanggan & WA</th>
+                    <th class="py-3.5 px-4">Unit HP & Kerusakan</th>
+                    <th class="py-3.5 px-4">Sparepart / LCD</th>
+                    <th class="py-3.5 px-4">Harga & Profit</th>
+                    <th class="py-3.5 px-4">Ubah Status</th>
+                    <th class="py-3.5 px-4 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="fullServicesTableBody" class="divide-y divide-slate-100 text-sm">
+                  <!-- Rendered via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- =========================================================
+             TAB 3: KASIR / JUALAN LCD (STOK LIVE GOOGLE SHEETS)
+             ========================================================= -->
+        <section id="tab-lcd" class="hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Left 8 Cols: Katalog & Pencarian Stok LCD -->
+            <div class="lg:col-span-8 space-y-5">
+              
+              <!-- Header & Filter Katalog LCD -->
+              <div class="bg-white rounded-2xl p-5 border border-[#e2e8f0] shadow-xs space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                      Katalog Stok LCD Konter
+                      <span id="lcdTotalVariantsBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-royal-50 text-[#1565c0]">44 Tipe</span>
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Terhubung dengan Google Sheet Katalog Stok LCD — stok otomatis berkurang saat checkout order</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button onclick="openAddLcdModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer">
+                      <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Tipe LCD
+                    </button>
+                    <button onclick="syncWithGoogleSheets(true)" class="px-3.5 py-2 rounded-xl bg-royal-50 hover:bg-royal-100 text-[#1565c0] border border-royal-200 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer">
+                      <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync Data Sheet
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Search & Brand Filter -->
+                <div class="flex flex-col sm:flex-row gap-3">
+                  <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="lcdSearchInput" oninput="renderLcdCatalog()" placeholder="Cari tipe LCD HP (misal: Oppo A5s, Vivo Y12, Redmi Note 11, Samsung A04)..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1565c0] focus:ring-2 focus:ring-royal-100">
+                  </div>
+                  <select id="lcdStockFilter" onchange="renderLcdCatalog()" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 bg-white focus:outline-none focus:border-[#1565c0]">
+                    <option value="ALL">Semua Stok</option>
+                    <option value="READY">Stok Tersedia (&gt; 0)</option>
+                    <option value="EMPTY">Stok Habis (0)</option>
+                  </select>
+                </div>
+
+                <!-- Brand Pills -->
+                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                  <button onclick="setLcdBrandFilter('ALL')" data-brand="ALL" class="lcd-brand-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1565c0] text-white transition-all cursor-pointer">Semua Merek</button>
+                  <button onclick="setLcdBrandFilter('OPPO')" data-brand="OPPO" class="lcd-brand-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer">OPPO</button>
+                  <button onclick="setLcdBrandFilter('Vivo')" data-brand="Vivo" class="lcd-brand-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer">Vivo</button>
+                  <button onclick="setLcdBrandFilter('Samsung')" data-brand="Samsung" class="lcd-brand-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer">Samsung</button>
+                  <button onclick="setLcdBrandFilter('Xiaomi')" data-brand="Xiaomi" class="lcd-brand-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer">Xiaomi / Redmi / Poco</button>
+                  <button onclick="setLcdBrandFilter('Infinix')" data-brand="Infinix" class="lcd-brand-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer">Infinix</button>
+                  <button onclick="setLcdBrandFilter('Realme')" data-brand="Realme" class="lcd-brand-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer">Realme</button>
+                </div>
+              </div>
+
+              <!-- Grid Produk LCD -->
+              <div id="lcdCatalogGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                <!-- Rendered via JS -->
+              </div>
+
+            </div>
+
+            <!-- Right 4 Cols: Keranjang POS Penjualan LCD -->
+            <div class="lg:col-span-4 bg-white rounded-2xl border border-[#e2e8f0] shadow-sm sticky top-24 overflow-hidden">
+              <div class="p-5 bg-gradient-to-r from-[#1565c0] to-[#0d47a1] text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                  <div>
+                    <h3 class="font-bold text-sm">Kasir Penjualan LCD</h3>
+                    <p class="text-[11px] text-blue-100">Order keluar & potong stok otomatis</p>
+                  </div>
+                </div>
+                <span id="cartItemCountBadge" class="px-2.5 py-1 rounded-full bg-white/20 text-xs font-bold">0 Item</span>
+              </div>
+
+              <!-- Cart Items List -->
+              <div id="lcdCartItemsContainer" class="p-4 max-h-[340px] overflow-y-auto divide-y divide-slate-100">
+                <!-- Rendered via JS -->
+              </div>
+
+              <!-- Customer & Payment Details -->
+              <div class="p-5 bg-slate-50 border-t border-slate-200/80 space-y-3.5">
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama Pembeli / Konter</label>
+                    <input type="text" id="lcdBuyerName" placeholder="Umum / Konter..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#1565c0]">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">No. WhatsApp (Opsional)</label>
+                    <input type="text" id="lcdBuyerPhone" placeholder="0812..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#1565c0]">
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Catatan Order / Garansi</label>
+                  <input type="text" id="lcdOrderNote" value="Garansi tes segel utuh (tidak dilem)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#1565c0]">
+                </div>
+
+                <div class="pt-2 border-t border-slate-200 space-y-1.5">
+                  <div class="flex items-center justify-between text-xs text-slate-500">
+                    <span>Total Modal Katalog</span>
+                    <span id="cartTotalModalDisplay" class="font-medium">Rp 0</span>
+                  </div>
+                  <div class="flex items-center justify-between text-xs text-emerald-600 font-semibold">
+                    <span>Estimasi Keuntungan</span>
+                    <span id="cartTotalProfitDisplay">Rp 0</span>
+                  </div>
+                  <div class="flex items-center justify-between text-base font-extrabold text-slate-900 pt-1">
+                    <span>Total Tagihan</span>
+                    <span id="cartGrandTotalDisplay" class="text-[#1565c0]">Rp 0</span>
+                  </div>
+                </div>
+
+                <button onclick="checkoutLcdOrder()" id="btnCheckoutLcd" class="w-full py-3 px-4 rounded-xl bg-[#1565c0] hover:bg-[#1254a1] disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold text-sm shadow-md shadow-blue-900/15 flex items-center justify-center gap-2 transition-all cursor-pointer">
+                  <i data-lucide="check-circle" class="w-4 h-4"></i>
+                  <span>Proses Order & Potong Stok</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- =========================================================
+             TAB 4: PENGATURAN & SCRIPT GOOGLE SHEETS (CODE.GS)
+             ========================================================= -->
+        <section id="tab-settings" class="hidden space-y-6">
+          
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left 5 Cols: Konfigurasi URL Web App & ID Sheet -->
+            <div class="lg:col-span-5 space-y-6">
+              <div class="bg-white rounded-2xl p-6 border border-[#e2e8f0] shadow-xs space-y-4">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-royal-50 text-[#1565c0] flex items-center justify-center">
+                    <i data-lucide="link" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-base font-bold text-slate-900">Koneksi Google Sheets</h3>
+                    <p class="text-xs text-slate-500">Hubungkan aplikasi ini ke Google Apps Script Anda</p>
+                  </div>
+                </div>
+
+                <div class="space-y-3 pt-2">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ID Spreadsheet Katalog LCD Anda</label>
+                    <input type="text" id="settingSheetId" value="1g9PbY_FSMX154_HgSdNSo9kPFev7jRQ_yZMsz3HJQoY" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-700 focus:outline-none focus:border-[#1565c0]">
+                    <p class="text-[11px] text-slate-400 mt-1">Otomatis terisi dari link Google Sheet katalog LCD yang Anda berikan.</p>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Web App URL Google Apps Script</label>
+                    <input type="url" id="settingWebAppUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-[#1565c0] focus:ring-2 focus:ring-royal-100">
+                    <p class="text-[11px] text-slate-500 mt-1">Sudah terpasang otomatis ke endpoint `/exec` Anda; dapat diubah kapan saja.</p>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Konter (Untuk Kop Nota Struk)</label>
+                    <input type="text" id="settingShopName" value="DAKA PAYMENT — SERVICE & SPAREPART HP" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1565c0]">
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Alamat / Kontak Konter (Nota)</label>
+                    <input type="text" id="settingShopAddress" value="Pusat Servis HP Terpercaya • WA: 0812-3456-7890" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#1565c0]">
+                  </div>
+                </div>
+
+                <div class="pt-2 flex flex-wrap items-center gap-2.5">
+                  <button onclick="saveSettings()" class="flex-1 py-2.5 px-4 rounded-xl bg-[#1565c0] hover:bg-[#1254a1] text-white text-xs font-bold shadow-xs transition-all cursor-pointer">
+                    Simpan & Sync Now
+                  </button>
+                  <button onclick="testAppsScriptConnection()" class="py-2.5 px-4 rounded-xl bg-royal-50 hover:bg-royal-100 text-[#1565c0] border border-royal-200 text-xs font-bold transition-all cursor-pointer">
+                    Tes Koneksi
+                  </button>
+                  <button onclick="syncWithGoogleSheets(true)" class="py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-all cursor-pointer">
+                    Sync Data
+                  </button>
+                </div>
+              </div>
+
+              <!-- Panduan Singkat 5 Langkah -->
+              <div class="bg-blue-50/70 rounded-2xl p-6 border border-royal-100 space-y-3">
+                <h4 class="text-sm font-bold text-[#1565c0] flex items-center gap-2">
+                  <i data-lucide="book-open" class="w-4 h-4"></i> Cara Menyambungkan ke Google Sheets
+                </h4>
+                <ol class="text-xs text-slate-700 space-y-2 list-decimal list-inside leading-relaxed">
+                  <li>Buka file Google Sheet stok LCD Anda (<a href="https://docs.google.com/spreadsheets/d/1g9PbY_FSMX154_HgSdNSo9kPFev7jRQ_yZMsz3HJQoY/edit" target="_blank" class="text-[#1565c0] font-semibold underline">Klik di sini</a>).</li>
+                  <li>Klik menu <strong>Ekstensi (Extensions)</strong> &rarr; <strong>Apps Script</strong>.</li>
+                  <li>Hapus semua kode bawaan, lalu <strong>Paste kode <code>Code.gs</code></strong> di sebelah kanan.</li>
+                  <li>Klik <strong>Terapkan (Deploy)</strong> &rarr; <strong>Deployment baru</strong> &rarr; Pilih jenis <strong>Aplikasi Web</strong> &rarr; Setel <em>Yang memiliki akses</em> ke <strong>Siapa saja (Anyone)</strong> &rarr; Klik <strong>Terapkan</strong>.</li>
+                  <li>Salin <strong>URL Aplikasi Web</strong> yang muncul, tempel di kolom atas, lalu klik <strong>Simpan & Sync Now</strong>.</li>
+                </ol>
+              </div>
+            </div>
+
+            <!-- Right 7 Cols: Kode Google Apps Script (Code.gs) Siap Copy -->
+            <div class="lg:col-span-7 bg-slate-900 rounded-2xl border border-slate-800 shadow-lg overflow-hidden flex flex-col">
+              <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <div class="flex gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+                    <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                    <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                  </div>
+                  <span class="text-xs font-mono font-semibold text-slate-300 ml-2">Code.gs — Google Apps Script Backend</span>
+                </div>
+                <button onclick="copyAppsScriptCode()" class="px-3.5 py-1.5 rounded-lg bg-[#1565c0] hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  <span>Copy Code.gs</span>
+                </button>
+              </div>
+              <div class="p-5 overflow-x-auto max-h-[600px] overflow-y-auto">
+                <pre id="appsScriptCodeBlock" class="font-mono text-xs text-emerald-300 leading-relaxed select-all">const KATALOG_SS_ID = '1g9PbY_FSMX154_HgSdNSo9kPFev7jRQ_yZMsz3HJQoY';
+const SHEET_KATALOG = 'Sheet1';
+const SHEET_SERVIS = 'Servis';
+const SHEET_JUAL = 'Penjualan_LCD';
+
+function initSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  let sheetServis = ss.getSheetByName(SHEET_SERVIS);
+  if (!sheetServis) {
+    sheetServis = ss.insertSheet(SHEET_SERVIS);
+    sheetServis.appendRow([
+      'id', 'tanggal', 'pelanggan', 'wa', 'tipe_hp',
+      'kerusakan', 'lcd_id', 'modal', 'harga', 'status', 'catatan'
+    ]);
+    sheetServis.setFrozenRows(1);
+  }
+
+  let sheetJual = ss.getSheetByName(SHEET_JUAL);
+  if (!sheetJual) {
+    sheetJual = ss.insertSheet(SHEET_JUAL);
+    sheetJual.appendRow([
+      'id', 'tanggal', 'pembeli', 'items',
+      'total_modal', 'total_jual', 'profit', 'metode'
+    ]);
+    sheetJual.setFrozenRows(1);
+  }
+
+  const defaultSheet = ss.getSheetByName('Sheet1');
+  if (defaultSheet && ss.getSheets().length > 1 && defaultSheet.getLastRow() === 0) {
+    ss.deleteSheet(defaultSheet);
+  }
+
+  return { ss, sheetServis, sheetJual };
+}
+
+function getKatalogSheet() {
+  const katalogSS = SpreadsheetApp.openById(KATALOG_SS_ID);
+  return katalogSS.getSheetByName(SHEET_KATALOG);
+}
+
+function doGet(e) {
+  const { sheetServis, sheetJual } = initSheets();
+  const sheetKatalog = getKatalogSheet();
+
+  return ContentService.createTextOutput(JSON.stringify({
+    status: 'success',
+    katalog: getRowsData(sheetKatalog),
+    servis: getRowsData(sheetServis),
+    penjualan: getRowsData(sheetJual)
+  })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.tryLock(10000);
+
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    const { sheetServis, sheetJual } = initSheets();
+    const sheetKatalog = getKatalogSheet();
+    const action = payload.action;
+
+    if (action === 'saveServis') {
+      const data = payload.data;
+      const rows = sheetServis.getDataRange().getValues();
+      let foundRow = -1;
+
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === String(data.id)) {
+          foundRow = i + 1;
+          break;
+        }
+      }
+
+      const rowValues = [
+        data.id, data.tanggal, data.pelanggan, data.wa, data.tipe_hp,
+        data.kerusakan, data.lcd_id || '', Number(data.modal || 0),
+        Number(data.harga || 0), data.status, data.catatan || ''
+      ];
+
+      if (foundRow > -1) {
+        sheetServis.getRange(foundRow, 1, 1, rowValues.length).setValues([rowValues]);
+      } else {
+        sheetServis.appendRow(rowValues);
+        if (data.lcd_id) {
+          kurangiStokLCD(sheetKatalog, data.lcd_id, 1);
+        }
+      }
+    }
+
+    if (action === 'updateStatusServis') {
+      const rows = sheetServis.getDataRange().getValues();
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === String(payload.id)) {
+          sheetServis.getRange(i + 1, 10).setValue(payload.status);
+          break;
+        }
+      }
+    }
+
+    if (action === 'deleteServis') {
+      const rows = sheetServis.getDataRange().getValues();
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === String(payload.id)) {
+          sheetServis.deleteRow(i + 1);
+          break;
+        }
+      }
+    }
+
+    if (action === 'checkoutLCD') {
+      const trx = payload.data;
+      sheetJual.appendRow([
+        trx.id, trx.tanggal, trx.pembeli,
+        JSON.stringify(trx.items),
+        Number(trx.total_modal), Number(trx.total_jual),
+        Number(trx.profit), trx.metode
+      ]);
+
+      trx.items.forEach(item => {
+        kurangiStokLCD(sheetKatalog, item.id, Number(item.qty));
+      });
+    }
+
+    if (action === 'updateStokLCD') {
+      const rows = sheetKatalog.getDataRange().getValues();
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === String(payload.id)) {
+          sheetKatalog.getRange(i + 1, 6).setValue(Number(payload.stock));
+          break;
+        }
+      }
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({ status: 'success' }))
+      .setMimeType(ContentService.MimeType.JSON);
+
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function kurangiStokLCD(sheet, lcdId, qty) {
+  if (!sheet) return;
+  const rows = sheet.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(lcdId)) {
+      const currentStock = Number(rows[i][5]) || 0;
+      const newStock = Math.max(0, currentStock - qty);
+      sheet.getRange(i + 1, 6).setValue(newStock);
+      break;
+    }
+  }
+}
+
+function getRowsData(sheet) {
+  if (!sheet) return [];
+  const data = sheet.getDataRange().getValues();
+  if (data.length <= 1) return [];
+  const headers = data[0];
+  return data.slice(1).map(row => {
+    let obj = {};
+    headers.forEach((h, idx) => obj[h] = row[idx]);
+    return obj;
+  });
+}</pre>
+              </div>
+            </div>
+
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       MODAL 1: INPUT SERVIS MASUK BARU
+       ========================================================= -->
+  <div id="newServiceModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-2xl border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-gradient-to-r from-[#1565c0] to-[#0d47a1] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="wrench" class="w-5 h-5"></i>
+          <h3 class="font-bold text-base">Input Data Servis Masuk</h3>
+        </div>
+        <button onclick="closeModal('newServiceModal')" class="text-white/80 hover:text-white p-1 rounded-lg cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="newServiceForm" onsubmit="handleCreateService(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Pelanggan *</label>
+            <input type="text" id="srvCustomerName" required placeholder="Contoh: Budi Santoso" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1565c0]">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">No. WhatsApp Pelanggan *</label>
+            <input type="text" id="srvPhone" required placeholder="Contoh: 081234567890" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1565c0]">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tipe / Merk HP *</label>
+            <input type="text" id="srvDevice" required placeholder="Contoh: Oppo A5s / Vivo Y12" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1565c0]">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Kerusakan / Keluhan *</label>
+            <input type="text" id="srvIssue" required placeholder="Contoh: Ganti LCD Pecah / Konektor Cas" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1565c0]">
+          </div>
+        </div>
+
+        <!-- Pilihan Stok LCD Otomatis -->
+        <div class="p-4 rounded-xl bg-blue-50/60 border border-royal-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-[#1565c0] flex items-center gap-1.5">
+              <i data-lucide="layers" class="w-4 h-4"></i> Ambil dari Stok LCD Katalog (Opsional)
+            </label>
+            <span class="text-[11px] text-slate-500">Stok LCD otomatis berkurang 1 jika dipilih</span>
+          </div>
+          <select id="srvLcdSelect" onchange="handleServiceLcdSelection()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-[#1565c0]">
+            <option value="">-- Tidak pakai stok LCD katalog / Input manual --</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Modal Sparepart (Rp)</label>
+            <input type="number" id="srvModal" value="0" min="0" oninput="calculateServiceProfitPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-[#1565c0]">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Harga Servis / Jasa (Rp) *</label>
+            <input type="number" id="srvPrice" required value="0" min="0" oninput="calculateServiceProfitPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-[#1565c0] focus:outline-none focus:border-[#1565c0]">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Estimasi Profit Bersih</label>
+            <div id="srvProfitPreview" class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-extrabold text-emerald-700">
+              Rp 0
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Status Awal Pengerjaan</label>
+            <select id="srvStatus" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:border-[#1565c0]">
+              <option value="Menunggu">Menunggu Antrean</option>
+              <option value="Sedang Diproses">Sedang Diproses Teknisi</option>
+              <option value="Siap Diambil">Siap Diambil</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Teknisi / Kelengkapan</label>
+            <input type="text" id="srvNotes" placeholder="Contoh: Tanpa SIM & MMC, pola huruf L" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1565c0]">
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-3">
+          <button type="button" onclick="closeModal('newServiceModal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold cursor-pointer">
+            Batal
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#1565c0] hover:bg-[#1254a1] text-white text-xs font-bold shadow-md shadow-blue-900/15 flex items-center gap-2 cursor-pointer">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Simpan Servis & Cetak Nota</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2: TAMBAH VARIAN LCD BARU KE KATALOG
+       ========================================================= -->
+  <div id="addLcdModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm">Tambah Item LCD ke Katalog</h3>
+        <button onclick="closeModal('addLcdModal')" class="text-slate-400 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handleAddNewLcdItem(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Tipe HP / LCD *</label>
+          <input type="text" id="newLcdName" required placeholder="Contoh: Oppo A16 / Realme C25" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Merek</label>
+            <select id="newLcdBrand" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="OPPO">OPPO</option>
+              <option value="Vivo">Vivo</option>
+              <option value="Samsung">Samsung</option>
+              <option value="Xiaomi">Xiaomi</option>
+              <option value="Infinix">Infinix</option>
+              <option value="Realme">Realme</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Kualitas</label>
+            <input type="text" id="newLcdQuality" value="OG / Incell" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Harga Katalog (Rp) *</label>
+            <input type="number" id="newLcdPrice" required value="135000" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Stok Awal *</label>
+            <input type="number" id="newLcdStock" required value="1" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('addLcdModal')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold cursor-pointer">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#1565c0] text-white text-xs font-bold cursor-pointer">Simpan ke Katalog</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 3: STRUK / NOTA TRANSAKSI (SERVIS & LCD) SIAP PRINT & WA
+       ========================================================= -->
+  <div id="receiptModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between no-print">
+        <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+          <i data-lucide="receipt" class="w-4 h-4 text-[#1565c0]"></i> Pratinjau Nota / Struk Digital
+        </span>
+        <button onclick="closeModal('receiptModal')" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Area Struk yang Dicetak -->
+      <div id="receiptPrintArea" class="p-6 bg-white text-slate-800 overflow-y-auto font-mono text-xs leading-relaxed">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="p-4 bg-slate-50 border-t border-slate-200 flex items-center gap-2.5 no-print">
+        <button onclick="window.print()" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>Cetak Struk</span>
+        </button>
+        <button id="receiptWhatsappBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer">
+          <i data-lucide="message-circle" class="w-4 h-4"></i>
+          <span>Kirim ke WA</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 4: KONFIRMASI HAPUS DATA SERVIS
+       ========================================================= -->
+  <div id="deleteServiceModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="p-6 space-y-4">
+        <div class="flex items-start gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+            <i data-lucide="trash-2" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Hapus Data Servis?</h3>
+            <p id="deleteServiceDesc" class="text-xs text-slate-500 mt-1 leading-relaxed">
+              Data servis yang dihapus akan dihilangkan dari daftar dan Google Sheets.
+            </p>
+          </div>
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeModal('deleteServiceModal')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold cursor-pointer">
+            Batal
+          </button>
+          <button type="button" id="confirmDeleteServiceBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+            Ya, Hapus Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JAVASCRIPT APPLICATION LOGIC
+       ========================================================= -->
+  <script>
+    // =========================================================================
+    // 1. DATA KATALOG ASLI DARI GOOGLE SHEET PENGGUNA (44 ITEM LCD)
+    // =========================================================================
+    const INITIAL_LCD_CATALOG = [
+      { id: "344317", name: "Oppo A5s / A7 / A12 / A11K / Realme 3 / Realme 3i", brand: "OPPO", quality: "LCD OG Super, tampilan jernih dan sentuhan responsif", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "932599", name: "Realme C35", brand: "OPPO", quality: "LCD Metoo, layar nyaman dilihat dan sentuhan halus", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "988629", name: "Oppo A60", brand: "OPPO", quality: "LCD HX, layar nyaman dilihat dengan touch yang peka", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "580462", name: "Infinix Note 10", brand: "Infinix", quality: "LCD OG, tampilan luas dan respons sentuhan nyaman", price: 175000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "764478", name: "Vivo Y53", brand: "Vivo", quality: "LCD Winfocus, visual jelas dan respons sentuhan stabil", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "593735", name: "Redmi Note 11 4G / Note 11S 4G / Poco M4 Pro 4G", brand: "Xiaomi", quality: "LCD OG, tampilan jernih dan touch responsif (varian 4G)", price: 135000, stock: 2, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "844158", name: "Redmi 10 5G", brand: "Xiaomi", quality: "LCD OG, tampilan cerah dan pemakaian terasa lancar", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "430944", name: "Redmi 7A", brand: "Xiaomi", quality: "LCD OG, layar jelas dan sentuhan tetap responsif", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "213813", name: "Vivo Y83 / Y81", brand: "Vivo", quality: "LCD OG, tampilan bersih dan touchscreen lancar", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "900376", name: "Vivo Y12 / Y17 / Y15 / Y11", brand: "Vivo", quality: "LCD OG, gambar jernih dan respons sentuhan baik", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "434600", name: "Infinix Smart 6", brand: "Infinix", quality: "LCD OG, sentuhan ringan, responsif dan nyaman digunakan", price: 135000, stock: 2, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "197129", name: "Vivo Y91 / Y91C / Y93 / Y95 / Y1s", brand: "Vivo", quality: "LCD HX, layar jernih dengan touchscreen yang sensitif", price: 135000, stock: 2, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "319762", name: "Samsung Galaxy A04s / A13 5G / M13 5G", brand: "Samsung", quality: "LCD Metoo, tampilan tajam dan sentuhan terasa halus", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "497180", name: "Samsung Galaxy A04 / A045 / A045F", brand: "Samsung", quality: "LCD OG, kualitas tampilan jernih dan touch responsif", price: 135000, stock: 2, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "955473", name: "Vivo Y100", brand: "Vivo", quality: "LCD OG, layar cerah dengan sentuhan yang responsif", price: 175000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "921234", name: "Samsung Galaxy A03s / A03 / A02s / A04e", brand: "Samsung", quality: "LCD OG, layar nyaman dipandang dan respons sentuhan baik", price: 135000, stock: 2, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "543476", name: "Realme 6 Pro", brand: "OPPO", quality: "LCD OG, tampilan jelas dan touchscreen lancar", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "351127", name: "Vivo Y33s / Y51 2020 / Y31 / Y52s / Y53s", brand: "Vivo", quality: "LCD HX, layar jernih dan sentuhan cepat merespons", price: 155000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "580808", name: "Xiaomi Poco M3", brand: "Xiaomi", quality: "LCD OG, gambar jelas dan touchscreen bekerja responsif", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "963165", name: "Oppo A5 2020 / A9 2020 / Realme 5i / Realme 5s", brand: "OPPO", quality: "LCD OG, tampilan nyaman dan touch responsif", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "181354", name: "Vivo Y27 / Y27 4G / Y27 5G / Y27s", brand: "Vivo", quality: "LCD OG, tampilan bersih dan sentuhan lancar", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "533559", name: "Infinix Smart 9", brand: "Infinix", quality: "LCD LF, tampilan jernih dan touchscreen peka", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "243072", name: "Vivo Y28", brand: "Vivo", quality: "LCD Metoo, warna tampak cerah dan touch peka", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "758716", name: "Vivo Y03 / Y18 / Y18e", brand: "Vivo", quality: "LCD LF, layar cerah dan sentuhan terasa lancar", price: 135000, stock: 0, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "603193", name: "Infinix Hot 10 Lite / Smart 5 / Smart 5A", brand: "Infinix", quality: "LCD OG, layar jernih dengan respons sentuh yang nyaman", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "616728", name: "Oppo A3s / Realme 2 / Realme C1", brand: "OPPO", quality: "LCD OG, tampilan jelas dan touch responsif", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "540823", name: "Oppo A71", brand: "OPPO", quality: "LCD OG, layar jernih dan sentuhan stabil", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "151577", name: "Realme 8i", brand: "OPPO", quality: "LCD OG, tampilan jelas dan touchscreen responsif", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "845559", name: "Vivo Y12 / Y17 / Y15 / Y11", brand: "Vivo", quality: "LCD HX, sentuhan sensitif dan nyaman untuk aktivitas harian", price: 135000, stock: 2, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "496568", name: "Vivo V20", brand: "Vivo", quality: "LCD OG, tampilan tajam dan touchscreen responsif", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "153435", name: "Vivo Y33s / Y51 2020 / Y31 / Y52s / Y53s", brand: "Vivo", quality: "LCD OG, visual terang dan respons layar lancar", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "916455", name: "Vivo Y71 / Oppo A92 / Oppo A52", brand: "Vivo", quality: "LCD Prem/OG, tampilan jelas dan sentuhan nyaman; merek perlu dipastikan", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "809685", name: "Infinix Hot 11", brand: "Infinix", quality: "LCD OG, tampilan jernih dan touch terasa responsif", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "996627", name: "Samsung Galaxy A53", brand: "Samsung", quality: "LCD Roker, tampilan jernih dan respons sentuhan baik", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "168671", name: "Samsung Galaxy A30s", brand: "Samsung", quality: "LCD OG, layar jelas dengan sentuhan yang stabil", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "761696", name: "Oppo F9 / R17 / F11 Pro", brand: "OPPO", quality: "LCD OG, layar nyaman dilihat dan touch responsif", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "184955", name: "Infinix Smart 9", brand: "Infinix", quality: "LCD OG, tampilan cerah dan touchscreen responsif", price: 135000, stock: 2, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "838416", name: "Samsung Galaxy A03 Core", brand: "Samsung", quality: "LCD OG, tampilan jelas dan sentuhan lancar", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "478940", name: "Oppo Reno 3", brand: "OPPO", quality: "LCD OG, visual bersih dengan touchscreen responsif", price: 175000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "764158", name: "Realme 3 Pro", brand: "OPPO", quality: "LCD OG, layar jernih dan respons sentuhan stabil", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "979397", name: "Oppo A5F / Oppo A95", brand: "OPPO", quality: "LCD LF, tampilan cerah dan touchscreen responsif", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "480131", name: "Vivo V9 / Y85", brand: "Vivo", quality: "LCD OG, gambar jelas dan sentuhan peka", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "200288", name: "Samsung Galaxy A13 4G / A135 / A135F", brand: "Samsung", quality: "LCD OG, tampilan tajam dan touch nyaman digunakan", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" },
+      { id: "642630", name: "Vivo Y20 / Y20i / Y20s / Y20A / Y12s / Y15A / Y15C / Y21", brand: "Vivo", quality: "LCD OG, touch halus, sensitif dan nyaman dipakai", price: 135000, stock: 1, notes: "LCD Bergaransi SEGEL WAJIB ADA" }
+    ];
+
+    // Helper tanggal lokal YYYY-MM-DD (menghindari pergeseran zona waktu UTC)
+    function formatLocalYMD(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getTodayDateString() {
+      return formatLocalYMD(new Date());
+    }
+
+    function getPastDateString(daysAgo) {
+      const now = new Date();
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo);
+      return formatLocalYMD(d);
+    }
+
+    function normalizeDateString(raw) {
+      if (!raw) return getTodayDateString();
+      const str = String(raw).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime())) {
+        return formatLocalYMD(parsed);
+      }
+      return str.slice(0, 10);
+    }
+
+    function parseRupiahNumber(val) {
+      if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+      if (!val) return 0;
+      const cleaned = String(val).replace(/[^\d,-]/g, '').replace(',', '.');
+      const num = parseFloat(cleaned);
+      return Number.isFinite(num) ? Math.round(num) : 0;
+    }
+
+    // =========================================================================
+    // 2. STATE APLIKASI & STORAGE
+    // =========================================================================
+    const DEFAULT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbza1odnjhm9vg4eeXvZsZ21lahi7_rKFup3j-crp3WRkIlCuud-IzNDRTMoMKBEujk/exec';
+
+    let appState = {
+      lcdCatalog: [],
+      services: [],
+      lcdSales: [],
+      cart: [],
+      hasSyncedFromSheet: false,
+      settings: {
+        sheetId: '1g9PbY_FSMX154_HgSdNSo9kPFev7jRQ_yZMsz3HJQoY',
+        webAppUrl: DEFAULT_WEB_APP_URL,
+        shopName: 'DAKA PAYMENT — SERVICE & SPAREPART HP',
+        shopAddress: 'Pusat Servis HP & Grosir LCD • WA: 0812-3456-7890'
+      },
+      filters: {
+        serviceStatus: 'ALL',
+        lcdBrand: 'ALL'
+      }
+    };
+
+    let revenueChartInstance = null;
+    let statusChartInstance = null;
+
+    // Inisialisasi Data Awal sebelum sinkronisasi Google Sheet selesai
+    function loadInitialData() {
+      const savedSettings = localStorage.getItem('daka_settings');
+      if (savedSettings) {
+        appState.settings = { ...appState.settings, ...JSON.parse(savedSettings) };
+      }
+
+      appState.hasSyncedFromSheet = localStorage.getItem('daka_has_synced') === 'true';
+
+      const savedLcd = localStorage.getItem('daka_lcd_catalog');
+      appState.lcdCatalog = savedLcd ? JSON.parse(savedLcd) : JSON.parse(JSON.stringify(INITIAL_LCD_CATALOG));
+
+      const savedServices = localStorage.getItem('daka_services');
+      if (savedServices) {
+        appState.services = JSON.parse(savedServices);
+      } else if (!appState.hasSyncedFromSheet) {
+        const today = getTodayDateString();
+        appState.services = [
+          {
+            id: 'SRV-261201',
+            date: today,
+            customerName: 'Rizky Pratama',
+            phone: '081275438810',
+            device: 'Oppo A5s',
+            issue: 'Ganti LCD Fullset (Pecah Jatuh)',
+            lcdId: '344317',
+            partName: 'LCD Oppo A5s / A7 / A12 (OG Super)',
+            modal: 135000,
+            price: 260000,
+            profit: 125000,
+            status: 'Siap Diambil',
+            notes: 'Sudah tes sentuh & kamera aman'
+          },
+          {
+            id: 'SRV-261202',
+            date: today,
+            customerName: 'Siti Aminah',
+            phone: '082284119023',
+            device: 'Vivo Y12',
+            issue: 'Ganti LCD + Bersihkan Speaker',
+            lcdId: '900376',
+            partName: 'LCD Vivo Y12 / Y17 / Y15 (OG)',
+            modal: 135000,
+            price: 250000,
+            profit: 115000,
+            status: 'Sedang Diproses',
+            notes: 'Tunggu lem kering 45 menit'
+          },
+          {
+            id: 'SRV-261203',
+            date: today,
+            customerName: 'Hendra Wijaya',
+            phone: '085265120091',
+            device: 'Samsung A53',
+            issue: 'Ganti Konektor Cas & Mic',
+            lcdId: '',
+            partName: 'Flexible Board Cas A53',
+            modal: 45000,
+            price: 150000,
+            profit: 105000,
+            status: 'Menunggu',
+            notes: 'Tanpa kartu SIM'
+          },
+          {
+            id: 'SRV-261204',
+            date: getPastDateString(1),
+            customerName: 'Andi Saputra',
+            phone: '081371223344',
+            device: 'Redmi Note 11 4G',
+            issue: 'Ganti LCD Original Grade',
+            lcdId: '593735',
+            partName: 'LCD Redmi Note 11 4G',
+            modal: 135000,
+            price: 280000,
+            profit: 145000,
+            status: 'Selesai',
+            notes: 'Lunas Tunai'
+          },
+          {
+            id: 'SRV-261205',
+            date: getPastDateString(2),
+            customerName: 'Dewi Lestari',
+            phone: '082170981122',
+            device: 'Realme C35',
+            issue: 'Ganti LCD + Tempered Glass',
+            lcdId: '932599',
+            partName: 'LCD Realme C35',
+            modal: 135000,
+            price: 270000,
+            profit: 135000,
+            status: 'Selesai',
+            notes: 'Lunas QRIS'
+          }
+        ];
+      } else {
+        appState.services = [];
+      }
+
+      const savedLcdSales = localStorage.getItem('daka_lcd_sales');
+      if (savedLcdSales) {
+        appState.lcdSales = JSON.parse(savedLcdSales);
+      } else if (!appState.hasSyncedFromSheet) {
+        appState.lcdSales = [
+          {
+            id: 'ORD-261201',
+            date: getTodayDateString(),
+            buyerName: 'Konter Berkah Cell',
+            buyerPhone: '081266778899',
+            items: [{ id: '197129', name: 'Vivo Y91 / Y91C / Y93 / Y95 / Y1s', qty: 1, modal: 135000, sellPrice: 155000 }],
+            totalModal: 135000,
+            totalSell: 155000,
+            profit: 20000,
+            note: 'Garansi tes segel utuh'
+          }
+        ];
+      } else {
+        appState.lcdSales = [];
+      }
+    }
+
+    function saveToLocalStorage() {
+      localStorage.setItem('daka_lcd_catalog', JSON.stringify(appState.lcdCatalog));
+      localStorage.setItem('daka_services', JSON.stringify(appState.services));
+      localStorage.setItem('daka_lcd_sales', JSON.stringify(appState.lcdSales));
+      localStorage.setItem('daka_settings', JSON.stringify(appState.settings));
+      localStorage.setItem('daka_has_synced', appState.hasSyncedFromSheet ? 'true' : 'false');
+    }
+
+    // =========================================================================
+    // 3. FORMATTER RUPIAH & NOTIFIKASI TOAST
+    // =========================================================================
+    function formatRupiah(amount) {
+      const num = Number(amount) || 0;
+      return 'Rp ' + num.toLocaleString('id-ID');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-900 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-300',
+        info: 'bg-[#1565c0] text-white border-blue-300'
+      };
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border-l-4 text-xs font-semibold transition-all duration-300 transform translate-x-0 ${colors[type] || colors.success}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(20px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // =========================================================================
+    // 4. NAVIGASI TAB & SIDEBAR
+    // =========================================================================
+    function switchTab(tabName) {
+      ['dashboard', 'service', 'lcd', 'settings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+        const navBtn = document.getElementById(`nav-${t}`);
+        navBtn.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all border border-transparent cursor-pointer';
+      });
+
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      const activeNav = document.getElementById(`nav-${tabName}`);
+      activeNav.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold transition-all bg-royal-50 text-[#1565c0] border border-royal-100 cursor-pointer';
+
+      const titles = {
+        dashboard: 'Dashboard Utama & Ringkasan Harian',
+        service: 'Antrean & Manajemen Data Servis HP',
+        lcd: 'Kasir & Penjualan Stok LCD (Live)',
+        settings: 'Pengaturan & Integrasi Google Sheets'
+      };
+      document.getElementById('pageTitle').textContent = titles[tabName];
+
+      if (tabName === 'dashboard') updateDashboardAnalytics();
+      if (tabName === 'service') renderServicesTable();
+      if (tabName === 'lcd') {
+        renderLcdCatalog();
+        renderLcdCart();
+      }
+    }
+
+    // =========================================================================
+    // 5. GOOGLE SHEETS SYNC (GET & POST KE APPS SCRIPT)
+    // =========================================================================
+    function updateConnectionUI() {
+      const url = appState.settings.webAppUrl.trim();
+      const badge = document.getElementById('connectionBadge');
+      const desc = document.getElementById('connectionDesc');
+
+      document.getElementById('settingSheetId').value = appState.settings.sheetId;
+      document.getElementById('settingWebAppUrl').value = appState.settings.webAppUrl;
+      document.getElementById('settingShopName').value = appState.settings.shopName;
+      document.getElementById('settingShopAddress').value = appState.settings.shopAddress;
+
+      if (url && url.startsWith('https://script.google.com/')) {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Terhubung Cloud';
+        desc.textContent = 'Sinkronisasi real-time aktif dengan Google Sheets Anda.';
+      } else {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Mode Lokal';
+        desc.textContent = 'Pasang Web App URL di menu Pengaturan untuk sync otomatis.';
+      }
+    }
+
+    async function syncWithGoogleSheets(showNotification = false) {
+      const url = appState.settings.webAppUrl.trim();
+      const icon = document.getElementById('sidebarSyncIcon');
+      if (icon) icon.classList.add('animate-spin');
+
+      if (!url) {
+        if (icon) icon.classList.remove('animate-spin');
+        if (showNotification) {
+          showToast('Web App URL belum diisi. Menampilkan data lokal & katalog sheet.', 'info');
+        }
+        refreshAllViews();
+        return;
+      }
+
+      try {
+        const cacheBuster = (url.includes('?') ? '&' : '?') + '_t=' + Date.now();
+        const res = await fetch(url + cacheBuster, { method: 'GET', cache: 'no-store' });
+        const data = await res.json();
+        if (data.status === 'success') {
+          if (Array.isArray(data.katalog) && data.katalog.length > 0) {
+            appState.lcdCatalog = data.katalog.map((item, idx) => ({
+              id: String(item.id || `LCD-${String(idx + 1).padStart(3, '0')}`),
+              name: String(item.name || ''),
+              brand: String(item.brand || 'Lainnya'),
+              quality: String(item.quality || 'OG / Incell'),
+              price: parseRupiahNumber(item.price),
+              stock: Number(item.stock) || 0,
+              notes: String(item.notes || '')
+            }));
+          }
+
+          if (Array.isArray(data.servis)) {
+            appState.services = data.servis
+              .filter(s => s && (s.id || s.pelanggan || s.customerName))
+              .map((s, idx) => {
+                const modal = parseRupiahNumber(s.modal);
+                const price = parseRupiahNumber(s.harga ?? s.price);
+                const lcdId = String(s.lcd_id || s.lcdId || '');
+                const lcdItem = appState.lcdCatalog.find(c => String(c.id) === lcdId);
+                return {
+                  id: String(s.id || `SRV-${idx + 1}`),
+                  date: normalizeDateString(s.tanggal || s.date),
+                  customerName: String(s.pelanggan || s.customerName || ''),
+                  phone: String(s.wa || s.phone || ''),
+                  device: String(s.tipe_hp || s.device || ''),
+                  issue: String(s.kerusakan || s.issue || ''),
+                  lcdId: lcdId,
+                  partName: lcdItem ? `LCD ${lcdItem.name} (${lcdItem.quality})` : String(s.partName || ''),
+                  modal: modal,
+                  price: price,
+                  profit: price - modal,
+                  status: String(s.status || 'Menunggu'),
+                  notes: String(s.catatan || s.notes || '')
+                };
+              })
+              .reverse();
+          }
+
+          if (Array.isArray(data.penjualan)) {
+            appState.lcdSales = data.penjualan
+              .filter(o => o && (o.id || o.pembeli || o.buyerName))
+              .map((o, idx) => {
+                let parsedItems = [];
+                try {
+                  parsedItems = typeof o.items === 'string' ? JSON.parse(o.items) : (o.items || []);
+                } catch (_) {
+                  parsedItems = [];
+                }
+                const totalModal = parseRupiahNumber(o.total_modal ?? o.totalModal);
+                const totalSell = parseRupiahNumber(o.total_jual ?? o.totalSell);
+                const rawProfit = o.profit !== undefined && o.profit !== '' ? parseRupiahNumber(o.profit) : (totalSell - totalModal);
+                return {
+                  id: String(o.id || `ORD-${idx + 1}`),
+                  date: normalizeDateString(o.tanggal || o.date),
+                  buyerName: String(o.pembeli || o.buyerName || 'Pelanggan Umum'),
+                  buyerPhone: String(o.wa || o.buyerPhone || ''),
+                  items: Array.isArray(parsedItems) ? parsedItems : [],
+                  totalModal: totalModal,
+                  totalSell: totalSell,
+                  profit: rawProfit,
+                  note: String(o.metode || o.note || 'Garansi tes segel utuh')
+                };
+              })
+              .reverse();
+          }
+
+          appState.hasSyncedFromSheet = true;
+          saveToLocalStorage();
+          refreshAllViews();
+          if (showNotification) showToast('Berhasil sinkronisasi data terbaru dari Google Sheets!', 'success');
+        }
+      } catch (err) {
+        console.error('Sync Error:', err);
+        if (showNotification) showToast('Gagal terhubung ke Google Sheet. Pastikan akses Web App disetel ke "Anyone".', 'error');
+      } finally {
+        if (icon) icon.classList.remove('animate-spin');
+      }
+    }
+
+    async function testAppsScriptConnection() {
+      const candidateUrl = (document.getElementById('settingWebAppUrl').value || appState.settings.webAppUrl).trim();
+      if (!candidateUrl) {
+        showToast('Masukkan Web App URL terlebih dahulu.', 'error');
+        return;
+      }
+      showToast('Menguji koneksi ke Google Apps Script...', 'info');
+      try {
+        const cacheBuster = (candidateUrl.includes('?') ? '&' : '?') + '_t=' + Date.now();
+        const res = await fetch(candidateUrl + cacheBuster, { method: 'GET', cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.status === 'success') {
+          showToast(`Koneksi sukses! Katalog: ${(data.katalog || []).length} LCD, Servis: ${(data.servis || []).length} data.`, 'success');
+        } else {
+          showToast('Endpoint merespons, namun format status belum sesuai.', 'info');
+        }
+      } catch (err) {
+        console.error('Connection test failed:', err);
+        showToast('Uji koneksi gagal. Periksa URL /exec dan izin akses "Anyone".', 'error');
+      }
+    }
+
+    async function pushToGoogleSheets(payload) {
+      const url = appState.settings.webAppUrl.trim();
+      if (!url) return;
+
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        setTimeout(() => {
+          syncWithGoogleSheets(false);
+        }, 1600);
+      } catch (e) {
+        console.error('POST Error:', e);
+        showToast('Gagal mengirim perubahan ke Google Sheets.', 'error');
+      }
+    }
+
+    function saveSettings() {
+      appState.settings.sheetId = document.getElementById('settingSheetId').value.trim();
+      appState.settings.webAppUrl = document.getElementById('settingWebAppUrl').value.trim() || DEFAULT_WEB_APP_URL;
+      appState.settings.shopName = document.getElementById('settingShopName').value.trim();
+      appState.settings.shopAddress = document.getElementById('settingShopAddress').value.trim();
+      saveToLocalStorage();
+      updateConnectionUI();
+      showToast('Pengaturan disimpan & menyinkronkan data...', 'success');
+      syncWithGoogleSheets(true);
+    }
+
+    function copyAppsScriptCode() {
+      const codeText = document.getElementById('appsScriptCodeBlock').innerText;
+      const textarea = document.createElement('textarea');
+      textarea.value = codeText;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showToast('Kode Code.gs berhasil disalin ke clipboard!', 'success');
+    }
+
+    // =========================================================================
+    // 6. DASHBOARD ANALYTICS & CHART.JS
+    // =========================================================================
+    function updateDashboardAnalytics() {
+      const today = getTodayDateString();
+      const services = appState.services;
+      const lcdSales = appState.lcdSales;
+
+      const todayServices = services.filter(s => s.date === today && s.status !== 'Batal');
+      const waitingServices = services.filter(s => s.status === 'Menunggu');
+      const inProgressServices = services.filter(s => s.status === 'Sedang Diproses');
+      const readyServices = services.filter(s => s.status === 'Siap Diambil');
+      const doneServices = services.filter(s => s.status === 'Diambil' || s.status === 'Selesai');
+
+      const todayServiceRev = todayServices.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+      const todayServiceProfit = todayServices.reduce((sum, s) => sum + (Number(s.profit) || 0), 0);
+
+      const todayLcdSales = lcdSales.filter(o => o.date === today);
+      const todayLcdRev = todayLcdSales.reduce((sum, o) => sum + (Number(o.totalSell) || 0), 0);
+      const todayLcdProfit = todayLcdSales.reduce((sum, o) => sum + (Number(o.profit) || 0), 0);
+
+      const totalTodayRevenue = todayServiceRev + todayLcdRev;
+      const totalTodayProfit = todayServiceProfit + todayLcdProfit;
+
+      const allServiceProfit = services.filter(s => s.status !== 'Batal').reduce((sum, s) => sum + (Number(s.profit) || 0), 0);
+      const allLcdProfit = lcdSales.reduce((sum, o) => sum + (Number(o.profit) || 0), 0);
+
+      document.getElementById('kpiTodayUnits').textContent = todayServices.length;
+      document.getElementById('kpiTotalAllUnits').textContent = `Total database: ${services.length} unit`;
+      document.getElementById('kpiInProgress').textContent = inProgressServices.length;
+      document.getElementById('kpiWaitingCount').textContent = `Menunggu antrean: ${waitingServices.length} unit`;
+      document.getElementById('kpiReadyPickup').textContent = readyServices.length;
+      document.getElementById('kpiTodayRevenue').textContent = formatRupiah(totalTodayRevenue);
+      document.getElementById('kpiRevenueBreakdown').textContent = `Servis: ${formatRupiah(todayServiceRev)} • LCD: ${formatRupiah(todayLcdRev)}`;
+      document.getElementById('kpiTodayProfit').textContent = formatRupiah(totalTodayProfit);
+      document.getElementById('kpiAllTimeProfit').textContent = `Akumulasi profit: ${formatRupiah(allServiceProfit + allLcdProfit)}`;
+
+      const activeCount = waitingServices.length + inProgressServices.length + readyServices.length;
+      document.getElementById('sidebarActiveServiceBadge').textContent = activeCount;
+      const totalLcdReadyStock = appState.lcdCatalog.reduce((sum, item) => sum + (Number(item.stock) || 0), 0);
+      document.getElementById('sidebarLcdStockBadge').textContent = totalLcdReadyStock;
+
+      document.getElementById('legendWaiting').textContent = waitingServices.length;
+      document.getElementById('legendProcess').textContent = inProgressServices.length;
+      document.getElementById('legendReady').textContent = readyServices.length;
+      document.getElementById('legendDone').textContent = doneServices.length;
+
+      renderDashboardRecentServices();
+      renderCharts(waitingServices.length, inProgressServices.length, readyServices.length, doneServices.length);
+    }
+
+    function renderCharts(waiting, process, ready, done) {
+      const labels = [];
+      const revData = [];
+      const profitData = [];
+
+      for (let i = 6; i >= 0; i--) {
+        const dateStr = getPastDateString(i);
+        const [yy, mm, dd] = dateStr.split('-').map(Number);
+        const dateObj = new Date(yy, mm - 1, dd);
+        labels.push(dateObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }));
+
+        const daySrv = appState.services.filter(s => s.date === dateStr && s.status !== 'Batal');
+        const dayLcd = appState.lcdSales.filter(o => o.date === dateStr);
+
+        const rev = daySrv.reduce((a, b) => a + b.price, 0) + dayLcd.reduce((a, b) => a + b.totalSell, 0);
+        const prof = daySrv.reduce((a, b) => a + b.profit, 0) + dayLcd.reduce((a, b) => a + b.profit, 0);
+
+        revData.push(rev);
+        profitData.push(prof);
+      }
+
+      const ctxRev = document.getElementById('revenueProfitChart').getContext('2d');
+      if (revenueChartInstance) revenueChartInstance.destroy();
+      revenueChartInstance = new Chart(ctxRev, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Total Omzet (Rp)',
+              data: revData,
+              backgroundColor: '#1565c0',
+              borderRadius: 6,
+              barPercentage: 0.55
+            },
+            {
+              label: 'Keuntungan Bersih (Rp)',
+              data: profitData,
+              backgroundColor: '#10b981',
+              borderRadius: 6,
+              barPercentage: 0.55
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { usePointStyle: true, font: { family: 'Inter', size: 12 } } }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                font: { family: 'Inter', size: 11 },
+                callback: (val) => 'Rp ' + (val / 1000) + 'k'
+              }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { font: { family: 'Inter', size: 11 } }
+            }
+          }
+        }
+      });
+
+      const ctxStatus = document.getElementById('statusDistributionChart').getContext('2d');
+      if (statusChartInstance) statusChartInstance.destroy();
+      statusChartInstance = new Chart(ctxStatus, {
+        type: 'doughnut',
+        data: {
+          labels: ['Menunggu', 'Sedang Diproses', 'Siap Diambil', 'Selesai'],
+          datasets: [{
+            data: [waiting, process, ready, done],
+            backgroundColor: ['#94a3b8', '#f59e0b', '#10b981', '#1565c0'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: {
+            legend: { display: false }
+          }
+        }
+      });
+    }
+
+    function renderDashboardRecentServices() {
+      const tbody = document.getElementById('dashboardRecentServicesBody');
+      const recent = appState.services.slice(0, 6);
+
+      if (recent.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">Belum ada data servis masuk.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = recent.map(srv => `
+        <tr class="hover:bg-slate-50/80 transition-colors">
+          <td class="py-3.5 px-5">
+            <div class="font-mono font-bold text-xs text-[#1565c0]">${srv.id}</div>
+            <div class="text-[11px] text-slate-400">${srv.date}</div>
+          </td>
+          <td class="py-3.5 px-5">
+            <div class="font-semibold text-slate-800">${srv.customerName}</div>
+            <div class="text-xs text-slate-500">${srv.phone}</div>
+          </td>
+          <td class="py-3.5 px-5">
+            <div class="font-bold text-slate-800">${srv.device}</div>
+            <div class="text-xs text-slate-500 truncate max-w-[220px]">${srv.issue}</div>
+          </td>
+          <td class="py-3.5 px-5">
+            <div class="font-bold text-slate-900">${formatRupiah(srv.price)}</div>
+            <div class="text-[11px] font-semibold text-emerald-600">Profit: ${formatRupiah(srv.profit)}</div>
+          </td>
+          <td class="py-3.5 px-5">
+            <select onchange="updateServiceStatus('${srv.id}', this.value)" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1565c0] cursor-pointer">
+              <option value="Menunggu" ${srv.status === 'Menunggu' ? 'selected' : ''}>Menunggu</option>
+              <option value="Sedang Diproses" ${srv.status === 'Sedang Diproses' ? 'selected' : ''}>Sedang Diproses</option>
+              <option value="Siap Diambil" ${srv.status === 'Siap Diambil' ? 'selected' : ''}>Siap Diambil</option>
+              <option value="Selesai" ${srv.status === 'Diambil' || srv.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
+              <option value="Batal" ${srv.status === 'Batal' ? 'selected' : ''}>Batal</option>
+            </select>
+          </td>
+          <td class="py-3.5 px-5 text-right space-x-1.5">
+            <button onclick="openServiceReceipt('${srv.id}')" title="Cetak Nota" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+            </button>
+            <button onclick="sendServiceWhatsApp('${srv.id}')" title="Kirim Info WA" class="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors cursor-pointer">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 7. MANAJEMEN DATA SERVIS (CRUD, NOTA & WHATSAPP)
+    // =========================================================================
+    function setServiceStatusFilter(status) {
+      appState.filters.serviceStatus = status;
+      document.querySelectorAll('.srv-filter-btn').forEach(btn => {
+        if (btn.dataset.filter === status) {
+          btn.className = 'srv-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1565c0] text-white transition-all cursor-pointer';
+        } else {
+          btn.className = 'srv-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer';
+        }
+      });
+      renderServicesTable();
+    }
+
+    function renderServicesTable() {
+      const tbody = document.getElementById('fullServicesTableBody');
+      const query = (document.getElementById('serviceSearchInput').value || '').toLowerCase();
+      const statusFilter = appState.filters.serviceStatus;
+
+      const filtered = appState.services.filter(srv => {
+        const matchStatus = statusFilter === 'ALL' || srv.status === statusFilter;
+        const matchSearch = !query || 
+          srv.customerName.toLowerCase().includes(query) ||
+          srv.device.toLowerCase().includes(query) ||
+          srv.id.toLowerCase().includes(query) ||
+          srv.issue.toLowerCase().includes(query);
+        return matchStatus && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400 text-sm">Tidak ada data servis yang cocok dengan filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(srv => `
+        <tr class="hover:bg-slate-50/90 transition-colors">
+          <td class="py-3.5 px-4">
+            <span class="font-mono font-bold text-xs text-[#1565c0] block">${srv.id}</span>
+            <span class="text-[11px] text-slate-400">${srv.date}</span>
+          </td>
+          <td class="py-3.5 px-4">
+            <div class="font-bold text-slate-800">${srv.customerName}</div>
+            <div class="text-xs text-slate-500 font-mono">${srv.phone}</div>
+          </td>
+          <td class="py-3.5 px-4">
+            <div class="font-bold text-slate-900">${srv.device}</div>
+            <div class="text-xs text-slate-600">${srv.issue}</div>
+            ${srv.notes ? `<div class="text-[11px] text-slate-400 italic mt-0.5">Catatan: ${srv.notes}</div>` : ''}
+          </td>
+          <td class="py-3.5 px-4">
+            ${srv.partName ? `<span class="inline-block px-2.5 py-1 rounded-lg bg-blue-50 text-[#1565c0] text-xs font-semibold">${srv.partName}</span>` : '<span class="text-xs text-slate-400">Jasa / Manual</span>'}
+          </td>
+          <td class="py-3.5 px-4">
+            <div class="text-xs text-slate-500">Modal: ${formatRupiah(srv.modal)}</div>
+            <div class="font-bold text-slate-900">Biaya: ${formatRupiah(srv.price)}</div>
+            <div class="text-xs font-bold text-emerald-600">Profit: ${formatRupiah(srv.profit)}</div>
+          </td>
+          <td class="py-3.5 px-4">
+            <select onchange="updateServiceStatus('${srv.id}', this.value)" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#1565c0] cursor-pointer">
+              <option value="Menunggu" ${srv.status === 'Menunggu' ? 'selected' : ''}>⏳ Menunggu</option>
+              <option value="Sedang Diproses" ${srv.status === 'Sedang Diproses' ? 'selected' : ''}>🔧 Sedang Diproses</option>
+              <option value="Siap Diambil" ${srv.status === 'Siap Diambil' ? 'selected' : ''}>✅ Siap Diambil</option>
+              <option value="Selesai" ${srv.status === 'Selesai' || srv.status === 'Diambil' ? 'selected' : ''}>🎉 Selesai</option>
+              <option value="Batal" ${srv.status === 'Batal' ? 'selected' : ''}>❌ Batal</option>
+            </select>
+          </td>
+          <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1.5">
+            <button onclick="openServiceReceipt('${srv.id}')" title="Cetak Nota" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i> Nota
+            </button>
+            <button onclick="sendServiceWhatsApp('${srv.id}')" title="Kirim WA" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
+              <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WA
+            </button>
+            <button onclick="openDeleteServiceModal('${srv.id}')" title="Hapus Data Servis" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+            </button>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function openDeleteServiceModal(id) {
+      const srv = appState.services.find(s => s.id === id);
+      if (!srv) return;
+      document.getElementById('deleteServiceDesc').innerHTML =
+        `Anda yakin ingin menghapus nota <strong class="text-slate-800">${srv.id}</strong> atas nama <strong class="text-slate-800">${srv.customerName}</strong> (${srv.device})? Tindakan ini tidak dapat dibatalkan.`;
+      const confirmBtn = document.getElementById('confirmDeleteServiceBtn');
+      confirmBtn.onclick = () => deleteServiceRecord(id);
+      document.getElementById('deleteServiceModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function deleteServiceRecord(id) {
+      const targetId = String(id).trim();
+      const idx = appState.services.findIndex(s => String(s.id).trim() === targetId);
+      if (idx === -1) return;
+      const removed = appState.services[idx];
+      appState.services.splice(idx, 1);
+
+      saveToLocalStorage();
+      pushToGoogleSheets({ action: 'deleteServis', id: targetId });
+      closeModal('deleteServiceModal');
+      refreshAllViews();
+      showToast(`Menghapus ${removed.device} (${targetId}) dari Sheet...`, 'info');
+    }
+
+    function openNewServiceModal() {
+      document.getElementById('newServiceForm').reset();
+      document.getElementById('srvModal').value = 0;
+      document.getElementById('srvPrice').value = 0;
+      document.getElementById('srvProfitPreview').textContent = 'Rp 0';
+
+      const select = document.getElementById('srvLcdSelect');
+      const availableLcds = appState.lcdCatalog.filter(item => Number(item.stock) > 0);
+      select.innerHTML = `<option value="">-- Tidak pakai stok LCD katalog / Input manual --</option>` +
+        availableLcds.map(item => `<option value="${item.id}">${item.name} — Modal: ${formatRupiah(item.price)} [Stok: ${item.stock}]</option>`).join('');
+
+      document.getElementById('newServiceModal').classList.remove('hidden');
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.add('hidden');
+    }
+
+    function handleServiceLcdSelection() {
+      const lcdId = document.getElementById('srvLcdSelect').value;
+      if (!lcdId) return;
+      const lcdItem = appState.lcdCatalog.find(i => i.id === lcdId);
+      if (lcdItem) {
+        document.getElementById('srvModal').value = lcdItem.price;
+        const suggestedPrice = Number(lcdItem.price) + 125000;
+        document.getElementById('srvPrice').value = suggestedPrice;
+        if (!document.getElementById('srvDevice').value) {
+          document.getElementById('srvDevice').value = lcdItem.name;
+        }
+        if (!document.getElementById('srvIssue').value) {
+          document.getElementById('srvIssue').value = `Ganti LCD ${lcdItem.name}`;
+        }
+        calculateServiceProfitPreview();
+      }
+    }
+
+    function calculateServiceProfitPreview() {
+      const modal = Number(document.getElementById('srvModal').value) || 0;
+      const price = Number(document.getElementById('srvPrice').value) || 0;
+      const profit = price - modal;
+      const el = document.getElementById('srvProfitPreview');
+      el.textContent = formatRupiah(profit);
+      el.className = profit >= 0 
+        ? 'w-full px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-extrabold text-emerald-700'
+        : 'w-full px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-sm font-extrabold text-rose-700';
+    }
+
+    function handleCreateService(e) {
+      e.preventDefault();
+      const lcdId = document.getElementById('srvLcdSelect').value;
+      const lcdItem = lcdId ? appState.lcdCatalog.find(i => i.id === lcdId) : null;
+      const modal = Number(document.getElementById('srvModal').value) || 0;
+      const price = Number(document.getElementById('srvPrice').value) || 0;
+      const profit = price - modal;
+
+      const newSrv = {
+        id: 'SRV-' + String(Date.now()).slice(-6),
+        date: getTodayDateString(),
+        customerName: document.getElementById('srvCustomerName').value.trim(),
+        phone: document.getElementById('srvPhone').value.trim(),
+        device: document.getElementById('srvDevice').value.trim(),
+        issue: document.getElementById('srvIssue').value.trim(),
+        lcdId: lcdId || '',
+        partName: lcdItem ? `LCD ${lcdItem.name}` : '',
+        modal: modal,
+        price: price,
+        profit: profit,
+        status: document.getElementById('srvStatus').value,
+        notes: document.getElementById('srvNotes').value.trim()
+      };
+
+      if (lcdItem && lcdItem.stock > 0) {
+        lcdItem.stock = Number(lcdItem.stock) - 1;
+      }
+
+      appState.services.unshift(newSrv);
+      saveToLocalStorage();
+      pushToGoogleSheets({
+        action: 'saveServis',
+        data: {
+          id: newSrv.id,
+          tanggal: newSrv.date,
+          pelanggan: newSrv.customerName,
+          wa: newSrv.phone,
+          tipe_hp: newSrv.device,
+          kerusakan: newSrv.issue,
+          lcd_id: newSrv.lcdId,
+          modal: newSrv.modal,
+          harga: newSrv.price,
+          status: newSrv.status,
+          catatan: newSrv.notes
+        }
+      });
+
+      closeModal('newServiceModal');
+      refreshAllViews();
+      showToast(`Servis ${newSrv.device} berhasil dicatat!`, 'success');
+      openServiceReceipt(newSrv.id);
+    }
+
+    function updateServiceStatus(id, newStatus) {
+      const srv = appState.services.find(s => s.id === id);
+      if (!srv) return;
+      srv.status = newStatus;
+      saveToLocalStorage();
+      pushToGoogleSheets({ action: 'updateStatusServis', id: id, status: newStatus });
+      refreshAllViews();
+      showToast(`Status ${srv.device} diubah menjadi "${newStatus}"`, 'info');
+    }
+
+    function openServiceReceipt(id) {
+      const srv = appState.services.find(s => s.id === id);
+      if (!srv) return;
+
+      const printArea = document.getElementById('receiptPrintArea');
+      printArea.innerHTML = `
+        <div class="text-center border-b border-dashed border-slate-400 pb-3 mb-3">
+          <div class="font-extrabold text-sm text-slate-900">${appState.settings.shopName}</div>
+          <div class="text-[11px] text-slate-600 mt-0.5">${appState.settings.shopAddress}</div>
+        </div>
+        <div class="space-y-1 text-[11px] border-b border-dashed border-slate-400 pb-3 mb-3">
+          <div class="flex justify-between"><span>NO. NOTA:</span><span class="font-bold">${srv.id}</span></div>
+          <div class="flex justify-between"><span>TANGGAL :</span><span>${srv.date}</span></div>
+          <div class="flex justify-between"><span>PELANGGAN:</span><span class="font-bold">${srv.customerName}</span></div>
+          <div class="flex justify-between"><span>NO. WA  :</span><span>${srv.phone}</span></div>
+        </div>
+        <div class="space-y-1.5 text-[11px] border-b border-dashed border-slate-400 pb-3 mb-3">
+          <div><span class="text-slate-500">UNIT HP:</span> <strong class="text-slate-900">${srv.device}</strong></div>
+          <div><span class="text-slate-500">KELUHAN:</span> <span>${srv.issue}</span></div>
+          ${srv.partName ? `<div><span class="text-slate-500">SPAREPART:</span> <span>${srv.partName}</span></div>` : ''}
+          <div><span class="text-slate-500">STATUS :</span> <strong class="uppercase">${srv.status}</strong></div>
+          ${srv.notes ? `<div><span class="text-slate-500">CATATAN:</span> <span>${srv.notes}</span></div>` : ''}
+        </div>
+        <div class="flex justify-between items-center text-sm font-extrabold text-slate-900 pb-3 border-b border-dashed border-slate-400">
+          <span>TOTAL BIAYA:</span>
+          <span>${formatRupiah(srv.price)}</span>
+        </div>
+        <div class="text-center text-[10px] text-slate-500 mt-3 space-y-1">
+          <p>Harap bawa nota ini saat pengambilan unit.</p>
+          <p>Garansi servis berlaku sesuai ketentuan konter.</p>
+          <p class="font-bold text-slate-700 pt-1">Terima Kasih Atas Kepercayaan Anda!</p>
+        </div>
+      `;
+
+      const waBtn = document.getElementById('receiptWhatsappBtn');
+      waBtn.onclick = () => sendServiceWhatsApp(srv.id);
+
+      document.getElementById('receiptModal').classList.remove('hidden');
+    }
+
+    function sendServiceWhatsApp(id) {
+      const srv = appState.services.find(s => s.id === id);
+      if (!srv) return;
+      let phone = srv.phone.replace(/[^0-9]/g, '');
+      if (phone.startsWith('0')) phone = '62' + phone.slice(1);
+
+      let statusMsg = `saat ini dalam status *${srv.status}*`;
+      if (srv.status === 'Siap Diambil') {
+        statusMsg = `sudah *SELESAI & SIAP DIAMBIL* di konter kami ✅`;
+      } else if (srv.status === 'Sedang Diproses') {
+        statusMsg = `sedang *DIPROSES* oleh teknisi kami 🔧`;
+      }
+
+      const text = `Halo Kak *${srv.customerName}*,\n\nInformasi dari *${appState.settings.shopName}*:\nUnit HP: *${srv.device}*\nNo. Nota: *${srv.id}*\nKeluhan: ${srv.issue}\nStatus Servis: Unit ${statusMsg}.\nTotal Biaya: *${formatRupiah(srv.price)}*\n\nTerima kasih! 🙏`;
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    // =========================================================================
+    // 8. KATALOG & KASIR PENJUALAN LCD (POS)
+    // =========================================================================
+    function setLcdBrandFilter(brand) {
+      appState.filters.lcdBrand = brand;
+      document.querySelectorAll('.lcd-brand-btn').forEach(btn => {
+        if (btn.dataset.brand === brand) {
+          btn.className = 'lcd-brand-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1565c0] text-white transition-all cursor-pointer';
+        } else {
+          btn.className = 'lcd-brand-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer';
+        }
+      });
+      renderLcdCatalog();
+    }
+
+    function renderLcdCatalog() {
+      const grid = document.getElementById('lcdCatalogGrid');
+      const query = (document.getElementById('lcdSearchInput').value || '').toLowerCase();
+      const brandFilter = appState.filters.lcdBrand;
+      const stockFilter = document.getElementById('lcdStockFilter').value;
+
+      document.getElementById('lcdTotalVariantsBadge').textContent = `${appState.lcdCatalog.length} Tipe`;
+
+      const filtered = appState.lcdCatalog.filter(item => {
+        const matchSearch = !query || item.name.toLowerCase().includes(query) || item.brand.toLowerCase().includes(query);
+        const matchBrand = brandFilter === 'ALL' || item.brand.toLowerCase() === brandFilter.toLowerCase();
+        const matchStock = stockFilter === 'ALL' || 
+          (stockFilter === 'READY' && Number(item.stock) > 0) ||
+          (stockFilter === 'EMPTY' && Number(item.stock) <= 0);
+        return matchSearch && matchBrand && matchStock;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center border border-slate-200 text-slate-400 text-sm">Tidak ada tipe LCD yang ditemukan.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const isOut = Number(item.stock) <= 0;
+        const inCart = appState.cart.find(c => c.id === item.id);
+        return `
+          <div class="bg-white rounded-2xl p-4 border ${isOut ? 'border-slate-200 opacity-65' : 'border-slate-200/90 hover:border-[#1565c0] hover:shadow-md'} transition-all flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold uppercase">${item.brand}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isOut ? 'bg-rose-100 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">
+                  ${isOut ? 'Stok Habis' : `Stok: ${item.stock}`}
+                </span>
+              </div>
+              <h4 class="font-bold text-slate-900 text-sm leading-snug">${item.name}</h4>
+              <p class="text-[11px] text-slate-400 mt-0.5">${item.quality} ${item.notes ? '• ' + item.notes : ''}</p>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+              <div>
+                <span class="text-[10px] text-slate-400 block">Harga Katalog</span>
+                <span class="font-extrabold text-[#1565c0] text-sm">${formatRupiah(item.price)}</span>
+              </div>
+              <button onclick="addToLcdCart('${item.id}')" ${isOut ? 'disabled' : ''} class="px-3 py-2 rounded-xl ${isOut ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-royal-50 hover:bg-[#1565c0] text-[#1565c0] hover:text-white cursor-pointer'} text-xs font-bold flex items-center gap-1 transition-all">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>${inCart ? `Di Keranjang (${inCart.qty})` : 'Order'}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function addToLcdCart(lcdId) {
+      const product = appState.lcdCatalog.find(i => i.id === lcdId);
+      if (!product || product.stock <= 0) return;
+
+      const existing = appState.cart.find(c => c.id === lcdId);
+      if (existing) {
+        if (existing.qty >= product.stock) {
+          showToast(`Stok maksimal ${product.name} hanya ${product.stock} pcs!`, 'error');
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        appState.cart.push({
+          id: product.id,
+          name: product.name,
+          quality: product.quality,
+          modal: Number(product.price),
+          sellPrice: Number(product.price),
+          qty: 1,
+          maxStock: Number(product.stock)
+        });
+      }
+      renderLcdCart();
+      renderLcdCatalog();
+    }
+
+    function updateCartItemQty(lcdId, delta) {
+      const idx = appState.cart.findIndex(c => c.id === lcdId);
+      if (idx === -1) return;
+      const item = appState.cart[idx];
+      const newQty = item.qty + delta;
+
+      if (newQty <= 0) {
+        appState.cart.splice(idx, 1);
+      } else if (newQty > item.maxStock) {
+        showToast(`Stok tersedia hanya ${item.maxStock} pcs!`, 'error');
+        return;
+      } else {
+        item.qty = newQty;
+      }
+      renderLcdCart();
+      renderLcdCatalog();
+    }
+
+    function updateCartItemSellPrice(lcdId, newPrice) {
+      const item = appState.cart.find(c => c.id === lcdId);
+      if (item) {
+        item.sellPrice = Number(newPrice) || 0;
+        updateCartTotals();
+      }
+    }
+
+    function renderLcdCart() {
+      const container = document.getElementById('lcdCartItemsContainer');
+      const totalQty = appState.cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById('cartItemCountBadge').textContent = `${totalQty} Item`;
+
+      const checkoutBtn = document.getElementById('btnCheckoutLcd');
+      checkoutBtn.disabled = appState.cart.length === 0;
+
+      if (appState.cart.length === 0) {
+        container.innerHTML = `
+          <div class="py-10 text-center space-y-2">
+            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+              <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+            </div>
+            <p class="text-xs font-medium text-slate-500">Keranjang order LCD masih kosong</p>
+            <p class="text-[11px] text-slate-400">Klik tombol "Order" pada katalog LCD di sebelah kiri</p>
+          </div>
+        `;
+        updateCartTotals();
+        lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = appState.cart.map(item => `
+        <div class="py-3 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h5 class="text-xs font-bold text-slate-900">${item.name}</h5>
+              <span class="text-[10px] text-slate-400">Modal: ${formatRupiah(item.modal)} / pcs</span>
+            </div>
+            <div class="flex items-center gap-1.5 bg-slate-100 rounded-lg p-1">
+              <button onclick="updateCartItemQty('${item.id}', -1)" class="w-6 h-6 rounded bg-white text-slate-700 font-bold text-xs shadow-2xs hover:bg-rose-50 hover:text-rose-600 cursor-pointer">-</button>
+              <span class="w-6 text-center text-xs font-bold">${item.qty}</span>
+              <button onclick="updateCartItemQty('${item.id}', 1)" class="w-6 h-6 rounded bg-white text-slate-700 font-bold text-xs shadow-2xs hover:bg-royal-50 hover:text-[#1565c0] cursor-pointer">+</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-500">Harga Jual @:</span>
+            <input type="number" value="${item.sellPrice}" oninput="updateCartItemSellPrice('${item.id}', this.value)" class="w-28 px-2.5 py-1 rounded-lg border border-slate-200 text-right text-xs font-bold text-[#1565c0] focus:outline-none focus:border-[#1565c0]">
+          </div>
+        </div>
+      `).join('');
+
+      updateCartTotals();
+      lucide.createIcons();
+    }
+
+    function updateCartTotals() {
+      const totalModal = appState.cart.reduce((s, i) => s + (i.modal * i.qty), 0);
+      const grandTotal = appState.cart.reduce((s, i) => s + (i.sellPrice * i.qty), 0);
+      const profit = grandTotal - totalModal;
+
+      document.getElementById('cartTotalModalDisplay').textContent = formatRupiah(totalModal);
+      document.getElementById('cartTotalProfitDisplay').textContent = formatRupiah(profit);
+      document.getElementById('cartGrandTotalDisplay').textContent = formatRupiah(grandTotal);
+    }
+
+    function checkoutLcdOrder() {
+      if (appState.cart.length === 0) return;
+
+      const buyerName = document.getElementById('lcdBuyerName').value.trim() || 'Pelanggan Umum';
+      const buyerPhone = document.getElementById('lcdBuyerPhone').value.trim();
+      const note = document.getElementById('lcdOrderNote').value.trim();
+
+      const totalModal = appState.cart.reduce((s, i) => s + (i.modal * i.qty), 0);
+      const totalSell = appState.cart.reduce((s, i) => s + (i.sellPrice * i.qty), 0);
+      const profit = totalSell - totalModal;
+
+      appState.cart.forEach(cartItem => {
+        const catalogItem = appState.lcdCatalog.find(c => c.id === cartItem.id);
+        if (catalogItem) {
+          catalogItem.stock = Math.max(0, Number(catalogItem.stock) - cartItem.qty);
+        }
+      });
+
+      const orderRecord = {
+        id: 'ORD-' + String(Date.now()).slice(-6),
+        date: getTodayDateString(),
+        buyerName: buyerName,
+        buyerPhone: buyerPhone,
+        items: JSON.parse(JSON.stringify(appState.cart)),
+        totalModal: totalModal,
+        totalSell: totalSell,
+        profit: profit,
+        note: note
+      };
+
+      appState.lcdSales.unshift(orderRecord);
+      appState.cart = [];
+      document.getElementById('lcdBuyerName').value = '';
+      document.getElementById('lcdBuyerPhone').value = '';
+
+      saveToLocalStorage();
+      pushToGoogleSheets({
+        action: 'checkoutLCD',
+        data: {
+          id: orderRecord.id,
+          tanggal: orderRecord.date,
+          pembeli: orderRecord.buyerName,
+          items: orderRecord.items,
+          total_modal: orderRecord.totalModal,
+          total_jual: orderRecord.totalSell,
+          profit: orderRecord.profit,
+          metode: note || 'Tunai'
+        }
+      });
+
+      refreshAllViews();
+      showToast(`Order ${orderRecord.id} berhasil! Stok LCD otomatis diperbarui.`, 'success');
+      openLcdOrderReceipt(orderRecord);
+    }
+
+    function openLcdOrderReceipt(order) {
+      const printArea = document.getElementById('receiptPrintArea');
+      const itemsHtml = order.items.map(i => `
+        <div class="flex justify-between items-start py-1">
+          <div>
+            <div class="font-bold text-slate-900">LCD ${i.name}</div>
+            <div class="text-[10px] text-slate-500">${i.qty} x ${formatRupiah(i.sellPrice)}</div>
+          </div>
+          <div class="font-bold">${formatRupiah(i.qty * i.sellPrice)}</div>
+        </div>
+      `).join('');
+
+      printArea.innerHTML = `
+        <div class="text-center border-b border-dashed border-slate-400 pb-3 mb-3">
+          <div class="font-extrabold text-sm text-slate-900">${appState.settings.shopName}</div>
+          <div class="text-[11px] text-slate-600 mt-0.5">${appState.settings.shopAddress}</div>
+        </div>
+        <div class="space-y-1 text-[11px] border-b border-dashed border-slate-400 pb-3 mb-3">
+          <div class="flex justify-between"><span>NO. ORDER:</span><span class="font-bold">${order.id}</span></div>
+          <div class="flex justify-between"><span>TANGGAL  :</span><span>${order.date}</span></div>
+          <div class="flex justify-between"><span>PEMBELI  :</span><span class="font-bold">${order.buyerName}</span></div>
+        </div>
+        <div class="space-y-1 text-[11px] border-b border-dashed border-slate-400 pb-3 mb-3">
+          ${itemsHtml}
+        </div>
+        <div class="flex justify-between items-center text-sm font-extrabold text-slate-900 pb-3 border-b border-dashed border-slate-400">
+          <span>TOTAL BAYAR:</span>
+          <span>${formatRupiah(order.totalSell)}</span>
+        </div>
+        <div class="text-center text-[10px] text-slate-500 mt-3 space-y-1">
+          <p class="font-semibold text-slate-700">${order.note}</p>
+          <p>Segel rusak / bekas lem / fleksibel sobek garansi batal.</p>
+          <p class="font-bold text-slate-800 pt-1">Terima Kasih Telah Berbelanja!</p>
+        </div>
+      `;
+
+      const waBtn = document.getElementById('receiptWhatsappBtn');
+      waBtn.onclick = () => {
+        let phone = (order.buyerPhone || '').replace(/[^0-9]/g, '');
+        if (phone.startsWith('0')) phone = '62' + phone.slice(1);
+        const listText = order.items.map(i => `- LCD ${i.name} (${i.qty}x) = ${formatRupiah(i.qty * i.sellPrice)}`).join('\n');
+        const msg = `Halo Kak *${order.buyerName}*,\nTerima kasih sudah order sparepart LCD di *${appState.settings.shopName}*:\n\nNo. Order: *${order.id}*\n${listText}\n*Total: ${formatRupiah(order.totalSell)}*\n\nCatatan: ${order.note}`;
+        window.open(phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+      };
+
+      document.getElementById('receiptModal').classList.remove('hidden');
+    }
+
+    function openAddLcdModal() {
+      document.getElementById('addLcdModal').classList.remove('hidden');
+    }
+
+    function handleAddNewLcdItem(e) {
+      e.preventDefault();
+      const newItem = {
+        id: 'LCD-' + String(appState.lcdCatalog.length + 1).padStart(3, '0'),
+        name: document.getElementById('newLcdName').value.trim(),
+        brand: document.getElementById('newLcdBrand').value,
+        quality: document.getElementById('newLcdQuality').value.trim(),
+        price: Number(document.getElementById('newLcdPrice').value) || 0,
+        stock: Number(document.getElementById('newLcdStock').value) || 0,
+        notes: ''
+      };
+
+      appState.lcdCatalog.unshift(newItem);
+      saveToLocalStorage();
+      pushToGoogleSheets({ action: 'updateStokLCD', id: newItem.id, stock: newItem.stock });
+
+      closeModal('addLcdModal');
+      refreshAllViews();
+      showToast(`Tipe LCD ${newItem.name} ditambahkan ke katalog!`, 'success');
+    }
+
+    // =========================================================================
+    // 9. REFRESH SEMUA TAMPILAN & BOOTSTRAP
+    // =========================================================================
+    function refreshAllViews() {
+      updateConnectionUI();
+      updateDashboardAnalytics();
+      renderServicesTable();
+      renderLcdCatalog();
+      renderLcdCart();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      document.getElementById('currentDateDisplay').textContent = new Date().toLocaleDateString('id-ID', options);
+
+      loadInitialData();
+      refreshAllViews();
+      lucide.createIcons();
+
+      if (appState.settings.webAppUrl) {
+        syncWithGoogleSheets(false);
+      }
+    });
+  </script>
+</body>
+</html>
