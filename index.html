@@ -139,12 +139,12 @@
             <span id="sidebarLcdStockBadge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-blue-100 text-royal-700">44</span>
           </button>
 
-          <button onclick="switchTab('hutang')" id="nav-hutang" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all border border-transparent cursor-pointer">
+          <button onclick="switchTab('restok')" id="nav-restok" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all border border-transparent cursor-pointer">
             <div class="flex items-center gap-3">
-              <i data-lucide="book-open-check" class="w-5 h-5"></i>
-              <span>Hutang Piutang</span>
+              <i data-lucide="package-plus" class="w-5 h-5"></i>
+              <span>Belanja & Restok LCD</span>
             </div>
-            <span id="sidebarHutangBadge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-700">0</span>
+            <span id="sidebarRestokBadge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-700">0</span>
           </button>
 
           <div class="pt-4 mt-4 border-t border-slate-100">
@@ -184,13 +184,17 @@
       <header class="h-16 bg-white/80 backdrop-blur-md border-b border-[#e2e8f0] px-8 flex items-center justify-between sticky top-0 z-20">
         <div>
           <h2 id="pageTitle" class="text-lg font-bold text-slate-900">Dashboard Utama</h2>
-          <p id="currentDateDisplay" class="text-xs text-slate-500">Sabtu, 5 Desember 2026</p>
+          <p id="currentDateDisplay" class="text-xs text-slate-500">Senin, 7 Desember 2026</p>
         </div>
 
         <div class="flex items-center gap-3">
           <button onclick="openNewServiceModal()" class="px-4 py-2 rounded-xl bg-[#1565c0] hover:bg-[#1254a1] text-white text-sm font-semibold flex items-center gap-2 shadow-sm shadow-blue-900/15 transition-all cursor-pointer">
             <i data-lucide="plus-circle" class="w-4 h-4"></i>
             <span>Input Servis Masuk</span>
+          </button>
+          <button onclick="switchTab('restok')" class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-sm font-semibold flex items-center gap-2 transition-all cursor-pointer">
+            <i data-lucide="package-plus" class="w-4 h-4"></i>
+            <span>Belanja Stok</span>
           </button>
           <button onclick="switchTab('lcd')" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-semibold flex items-center gap-2 transition-all cursor-pointer">
             <i data-lucide="smartphone" class="w-4 h-4 text-[#1565c0]"></i>
@@ -444,8 +448,8 @@
                     <p class="text-xs text-slate-500 mt-0.5">Terhubung dengan Google Sheet Katalog Stok LCD — stok otomatis berkurang saat checkout order</p>
                   </div>
                   <div class="flex items-center gap-2">
-                    <button onclick="openAddLcdModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer">
-                      <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Tipe LCD
+                    <button onclick="switchTab('restok')" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer">
+                      <i data-lucide="package-plus" class="w-3.5 h-3.5"></i> Belanja / Restok LCD
                     </button>
                     <button onclick="syncWithGoogleSheets(true)" class="px-3.5 py-2 rounded-xl bg-royal-50 hover:bg-royal-100 text-[#1565c0] border border-royal-200 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer">
                       <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync Data Sheet
@@ -547,143 +551,225 @@
         </section>
 
         <!-- =========================================================
-             TAB 3B: HUTANG PIUTANG (CATAT HUTANG & PIUTANG)
+             TAB 3B: BELANJA & RESTOK LCD (TAMBAH STOK / PRODUK BARU)
              ========================================================= -->
-        <section id="tab-hutang" class="hidden space-y-6">
-          <!-- Header Banner DAKA Ecosystem Hutang Piutang -->
-          <div class="bg-gradient-to-r from-[#0f172a] via-[#1e3a8a] to-[#1565c0] rounded-2xl p-6 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
+        <section id="tab-restok" class="hidden space-y-6">
+          <!-- Header Banner -->
+          <div class="bg-gradient-to-r from-[#064e3b] via-[#065f46] to-[#1565c0] rounded-2xl p-6 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
             <div>
               <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold uppercase tracking-wider mb-2">
-                <i data-lucide="wallet-cards" class="w-3.5 h-3.5"></i> DAKA ECOSYSTEM — Catatan Hutang & Piutang
+                <i data-lucide="package-plus" class="w-3.5 h-3.5"></i> MANAJEMEN BELANJA STOK & KATALOG
               </div>
-              <h3 class="text-xl font-extrabold tracking-tight">Manajemen Buku Kas Hutang & Piutang</h3>
-              <p class="text-xs text-blue-100 mt-1">Catat bon servis HP, ambil LCD konter, cicilan pembayaran, dan pengingat WhatsApp otomatis</p>
+              <h3 class="text-xl font-extrabold tracking-tight">Belanja Stok LCD & Tambah Produk Baru</h3>
+              <p class="text-xs text-emerald-100 mt-1">Catat kulakan / belanja barang dari supplier — otomatis menambah stok produk yang ada atau membuat varian LCD baru di katalog</p>
             </div>
             <div class="flex items-center gap-2">
-              <button type="button" onclick="exportHutangCsv()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer">
-                <i data-lucide="download" class="w-4 h-4"></i> Export CSV
+              <button type="button" onclick="exportRestokCsv()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer">
+                <i data-lucide="download" class="w-4 h-4"></i> Export Riwayat CSV
               </button>
             </div>
           </div>
 
-          <!-- Ringkasan 3 Kartu -->
+          <!-- 3 Kartu Ringkasan Stok & Belanja -->
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div class="bg-white rounded-2xl p-5 border border-[#e2e8f0] shadow-xs">
               <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Piutang (Belum Lunas)</span>
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Belanja Stok Hari Ini</span>
                 <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                  <i data-lucide="arrow-down-left" class="w-5 h-5"></i>
+                  <i data-lucide="shopping-bag" class="w-5 h-5"></i>
                 </div>
               </div>
-              <h3 id="kpiTotalPiutang" class="text-2xl font-extrabold text-emerald-600">Rp 0</h3>
-              <p id="kpiPiutangCount" class="text-xs text-slate-400 mt-1">0 orang berhutang ke kita</p>
+              <h3 id="kpiRestokTodaySpend" class="text-2xl font-extrabold text-emerald-700">Rp 0</h3>
+              <p id="kpiRestokTodayUnits" class="text-xs text-slate-400 mt-1">0 pcs masuk hari ini</p>
             </div>
 
             <div class="bg-white rounded-2xl p-5 border border-[#e2e8f0] shadow-xs">
               <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Hutang (Belum Lunas)</span>
-                <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-                  <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
-                </div>
-              </div>
-              <h3 id="kpiTotalHutang" class="text-2xl font-extrabold text-rose-600">Rp 0</h3>
-              <p id="kpiHutangCount" class="text-xs text-slate-400 mt-1">0 kewajiban ke supplier/toko</p>
-            </div>
-
-            <div class="bg-white rounded-2xl p-5 border border-[#e2e8f0] shadow-xs">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Saldo Bersih (Piutang - Hutang)</span>
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Fisik Stok LCD Ready</span>
                 <div class="w-9 h-9 rounded-xl bg-blue-50 text-[#1565c0] flex items-center justify-center">
-                  <i data-lucide="scale" class="w-5 h-5"></i>
+                  <i data-lucide="layers" class="w-5 h-5"></i>
                 </div>
               </div>
-              <h3 id="kpiSelisihHutangPiutang" class="text-2xl font-extrabold text-[#1565c0]">Rp 0</h3>
-              <p class="text-xs text-slate-400 mt-1">Selisih tagihan aktif saat ini</p>
+              <h3 id="kpiRestokTotalCatalogStock" class="text-2xl font-extrabold text-[#1565c0]">0 Pcs</h3>
+              <p id="kpiRestokTotalVariants" class="text-xs text-slate-400 mt-1">Dari 0 varian tipe di katalog</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-[#e2e8f0] shadow-xs">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Stok Kosong (Perlu Belanja)</span>
+                <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <h3 id="kpiRestokEmptyCount" class="text-2xl font-extrabold text-amber-600">0 Tipe</h3>
+              <p class="text-xs text-slate-400 mt-1">Varian LCD dengan stok 0 pcs</p>
             </div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <!-- Form Catat Hutang / Piutang -->
-            <div class="lg:col-span-4 bg-white rounded-2xl p-6 border border-[#e2e8f0] shadow-xs">
-              <h3 class="text-base font-bold text-slate-900 mb-1">Tambah Catatan Baru</h3>
-              <p class="text-xs text-slate-500 mb-4">Pilih jenis Piutang (Pelanggan) atau Hutang (Supplier)</p>
+            <!-- Left 5 Cols: Form Belanja (Restok Produk Lama / Buat Produk Baru) -->
+            <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-[#e2e8f0] shadow-xs space-y-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Input Belanja Barang / Restok</h3>
+                <p class="text-xs text-slate-500">Pilih tambah stok untuk produk lama atau daftarkan produk baru</p>
+              </div>
 
-              <form id="hutangForm" onsubmit="handleSaveHutang(event)" class="space-y-3.5">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Jenis Transaksi *</label>
-                  <select id="hutangType" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:outline-none focus:border-[#1565c0]">
-                    <option value="PIUTANG">Piutang (Orang Berhutang ke Kita)</option>
-                    <option value="HUTANG">Hutang (Kita Berhutang ke Orang/Toko)</option>
-                  </select>
-                </div>
+              <!-- Toggle Mode: Produk Sudah Ada vs Produk Baru -->
+              <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+                <button type="button" id="restokModeExistingBtn" onclick="setRestokMode('EXISTING')" class="py-2 px-3 rounded-lg text-xs font-bold bg-[#1565c0] text-white shadow-2xs transition-all cursor-pointer flex items-center justify-center gap-1.5">
+                  <i data-lucide="package-check" class="w-3.5 h-3.5"></i> Produk Sudah Ada
+                </button>
+                <button type="button" id="restokModeNewBtn" onclick="setRestokMode('NEW')" class="py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer flex items-center justify-center gap-1.5">
+                  <i data-lucide="plus-square" class="w-3.5 h-3.5"></i> Buat Produk Baru
+                </button>
+              </div>
 
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Nama Pelanggan / Supplier *</label>
-                  <input type="text" id="hutangPerson" required placeholder="Contoh: Pakde / Konter Jaya" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1565c0]">
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <form id="restokForm" onsubmit="handleSaveRestok(event)" class="space-y-3.5">
+                <!-- SECTION A: PRODUK SUDAH ADA -->
+                <div id="restokExistingFields" class="space-y-3">
                   <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">No. WhatsApp</label>
-                    <input type="text" id="hutangPhone" placeholder="081234567890" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1565c0]">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Cari Cepat Tipe LCD di Katalog (Tekan Enter)</label>
+                    <div class="relative">
+                      <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                      <input type="text" id="restokSearchProductInput" oninput="filterRestokProductOptions()" onkeydown="handleRestokSearchEnter(event, this.value)" placeholder="Ketik tipe HP / merek lalu tekan Enter (misal: Oppo A5s, Y12, A04)..." class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 bg-blue-50/40 text-xs focus:outline-none focus:border-[#1565c0]">
+                    </div>
+                  </div>
+
+                  <!-- Hasil Pencarian Stok Saat Tekan Enter -->
+                  <div id="restokQuickMatchesBox" class="hidden p-3 rounded-xl bg-blue-50/70 border border-royal-200 space-y-2">
+                    <!-- Rendered dynamically via JS -->
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Produk LCD yang Direstok *</label>
+                    <select id="restokExistingSelect" onchange="handleRestokExistingSelectChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#1565c0]">
+                      <!-- Populated via JS -->
+                    </select>
+                  </div>
+
+                  <div id="restokSelectedInfoBox" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                    <div class="flex justify-between">
+                      <span class="text-slate-500">Merek & Kualitas:</span>
+                      <span id="restokInfoBrandQuality" class="font-semibold text-slate-800">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-slate-500">Stok Saat Ini & Modal Lama:</span>
+                      <span id="restokInfoCurrentStock" class="font-bold text-[#1565c0]">0 pcs • Rp 0</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- SECTION B: BUAT PRODUK BARU -->
+                <div id="restokNewFields" class="hidden space-y-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Tipe HP / Produk Baru *</label>
+                    <input type="text" id="restokNewName" placeholder="Contoh: Oppo A16 / Realme C25 / Samsung A14" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1565c0]">
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Merek *</label>
+                      <select id="restokNewBrand" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold focus:outline-none focus:border-[#1565c0]">
+                        <option value="OPPO">OPPO</option>
+                        <option value="Vivo">Vivo</option>
+                        <option value="Samsung">Samsung</option>
+                        <option value="Xiaomi">Xiaomi</option>
+                        <option value="Infinix">Infinix</option>
+                        <option value="Realme">Realme</option>
+                        <option value="iPhone">iPhone</option>
+                        <option value="Lainnya">Lainnya</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Kualitas / Tipe Part</label>
+                      <input type="text" id="restokNewQuality" value="LCD OG, tampilan jernih dan touch responsif" placeholder="Contoh: LCD OG / Incell / OLED" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#1565c0]">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- FIELD BERSAMA: JUMLAH BELI, HARGA BELI SATUAN, SUPPLIER -->
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Jumlah Belanja (Pcs) *</label>
+                    <input type="number" id="restokQty" required min="1" value="1" oninput="updateRestokSubtotalPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-extrabold text-emerald-700 focus:outline-none focus:border-[#1565c0]">
                   </div>
                   <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Jatuh Tempo</label>
-                    <input type="date" id="hutangDueDate" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1565c0]">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Harga Modal / Satuan (Rp) *</label>
+                    <input type="number" id="restokUnitCost" required min="0" value="135000" oninput="updateRestokSubtotalPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-[#1565c0] focus:outline-none focus:border-[#1565c0]">
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Toko / Supplier</label>
+                    <input type="text" id="restokSupplier" placeholder="Contoh: Toko Sparepart Pekanbaru" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#1565c0]">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Total Belanja Item Ini</label>
+                    <div id="restokSubtotalPreview" class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-emerald-700">
+                      Rp 135.000
+                    </div>
                   </div>
                 </div>
 
                 <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Nominal (Rp) *</label>
-                  <input type="number" id="hutangAmount" required min="1" placeholder="150000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-[#1565c0] focus:outline-none focus:border-[#1565c0]">
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Belanja (Opsional)</label>
+                  <input type="text" id="restokNote" placeholder="Contoh: Kulakan mingguan / LCD Bergaransi SEGEL WAJIB ADA" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#1565c0]">
                 </div>
 
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Keterangan / Rincian *</label>
-                  <input type="text" id="hutangNote" required placeholder="Contoh: Bon ganti LCD Vivo Y12 / Ambil LCD" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1565c0]">
-                </div>
-
-                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#1565c0] hover:bg-[#1254a1] text-white text-xs font-bold shadow-sm flex items-center justify-center gap-2 transition-all cursor-pointer">
-                  <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                  <span>Simpan ke Daftar</span>
+                <button type="submit" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-900/15 flex items-center justify-center gap-2 transition-all cursor-pointer">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                  <span id="restokSubmitBtnLabel">Simpan Belanja & Tambah Stok</span>
                 </button>
               </form>
             </div>
 
-            <!-- Daftar Hutang Piutang -->
-            <div class="lg:col-span-8 bg-white rounded-2xl border border-[#e2e8f0] shadow-xs overflow-hidden">
-              <div class="p-5 border-b border-slate-100 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" onclick="setHutangFilter('ALL')" data-hfilter="ALL" class="hutang-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1565c0] text-white cursor-pointer">Semua</button>
-                    <button type="button" onclick="setHutangFilter('PIUTANG')" data-hfilter="PIUTANG" class="hutang-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Piutang</button>
-                    <button type="button" onclick="setHutangFilter('HUTANG')" data-hfilter="HUTANG" class="hutang-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Hutang</button>
-                    <button type="button" onclick="setHutangFilter('BELUM')" data-hfilter="BELUM" class="hutang-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Belum Lunas</button>
-                    <button type="button" onclick="setHutangFilter('LUNAS')" data-hfilter="LUNAS" class="hutang-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Lunas</button>
+            <!-- Right 7 Cols: Riwayat Belanja Stok & Pantauan Stok Katalog -->
+            <div class="lg:col-span-7 space-y-5">
+              <!-- Tabel Riwayat Belanja / Restok -->
+              <div class="bg-white rounded-2xl border border-[#e2e8f0] shadow-xs overflow-hidden">
+                <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 class="text-base font-bold text-slate-900">Riwayat Belanja & Restok Barang</h3>
+                    <p class="text-xs text-slate-500">Daftar pembelian stok masuk beserta status (Restok Lama / Produk Baru)</p>
                   </div>
-                  <div class="relative w-full sm:w-60">
+                  <div class="relative w-full sm:w-56">
                     <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                    <input type="text" id="hutangSearchInput" oninput="renderHutangPiutang()" placeholder="Cari nama / keterangan..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#1565c0]">
+                    <input type="text" id="restokHistorySearch" oninput="renderRestokHistory()" placeholder="Cari produk / supplier..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#1565c0]">
                   </div>
+                </div>
+
+                <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        <th class="py-3 px-4">Tanggal & Jenis</th>
+                        <th class="py-3 px-4">Produk LCD & Supplier</th>
+                        <th class="py-3 px-4">Qty & Modal</th>
+                        <th class="py-3 px-4">Total Belanja</th>
+                        <th class="py-3 px-4 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="restokHistoryTableBody" class="divide-y divide-slate-100 text-sm">
+                      <!-- Rendered via JS -->
+                    </tbody>
+                  </table>
                 </div>
               </div>
 
-              <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                  <thead>
-                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      <th class="py-3.5 px-4">Tanggal & Jenis</th>
-                      <th class="py-3.5 px-4">Nama & Kontak</th>
-                      <th class="py-3.5 px-4">Keterangan & Tempo</th>
-                      <th class="py-3.5 px-4">Nominal</th>
-                      <th class="py-3.5 px-4">Status</th>
-                      <th class="py-3.5 px-4 text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody id="hutangTableBody" class="divide-y divide-slate-100 text-sm">
-                    <!-- Rendered via JS -->
-                  </tbody>
-                </table>
+              <!-- Daftar Cepat Stok Kosong / Menipis untuk Klik Restok Instan -->
+              <div class="bg-white rounded-2xl p-5 border border-[#e2e8f0] shadow-xs space-y-3">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                      <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i> Rekomendasi Restok Cepat (Stok Habis / 0 Pcs)
+                    </h4>
+                    <p class="text-[11px] text-slate-500">Klik tombol <strong>Restok</strong> untuk langsung mengisi form belanja produk tersebut</p>
+                  </div>
+                </div>
+                <div id="lowStockQuickList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <!-- Rendered via JS -->
+                </div>
               </div>
             </div>
           </div>
@@ -867,6 +953,7 @@ function doPost(e) {
           kurangiStokLCD(sheetKatalog, data.lcd_id, 1);
         }
       }
+      SpreadsheetApp.flush();
     }
 
     if (action === 'updateStatusServis') {
@@ -877,6 +964,7 @@ function doPost(e) {
           break;
         }
       }
+      SpreadsheetApp.flush();
     }
 
     if (action === 'deleteServis') {
@@ -887,6 +975,7 @@ function doPost(e) {
           break;
         }
       }
+      SpreadsheetApp.flush();
     }
 
     if (action === 'checkoutLCD') {
@@ -901,16 +990,50 @@ function doPost(e) {
       trx.items.forEach(item => {
         kurangiStokLCD(sheetKatalog, item.id, Number(item.qty));
       });
+      SpreadsheetApp.flush();
     }
 
     if (action === 'updateStokLCD') {
       const rows = sheetKatalog.getDataRange().getValues();
+      const headers = rows[0] ? rows[0].map(h => String(h).trim().toLowerCase()) : [];
+      const idCol = headers.indexOf('id') > -1 ? headers.indexOf('id') : 0;
+      const priceCol = headers.indexOf('price') > -1 ? headers.indexOf('price') + 1 : 5;
+      const stockCol = headers.indexOf('stock') > -1 ? headers.indexOf('stock') + 1 : 6;
+
       for (let i = 1; i < rows.length; i++) {
-        if (String(rows[i][0]) === String(payload.id)) {
-          sheetKatalog.getRange(i + 1, 6).setValue(Number(payload.stock));
+        if (String(rows[i][idCol]).trim() === String(payload.id).trim()) {
+          if (payload.price !== undefined) {
+            sheetKatalog.getRange(i + 1, priceCol).setValue(Number(payload.price));
+          }
+          sheetKatalog.getRange(i + 1, stockCol).setValue(Number(payload.stock));
           break;
         }
       }
+      SpreadsheetApp.flush();
+    }
+
+    if (action === 'addKatalogLCD') {
+      const item = payload.data;
+      const lastCol = Math.max(7, sheetKatalog.getLastColumn());
+      const headers = sheetKatalog.getRange(1, 1, 1, lastCol).getValues()[0];
+      const mapVal = {
+        id: String(item.id || ''),
+        name: String(item.name || ''),
+        brand: String(item.brand || ''),
+        quality: String(item.quality || ''),
+        price: Number(item.price || 0),
+        stock: Number(item.stock || 0),
+        notes: String(item.notes || '')
+      };
+      const newRow = headers.some(h => String(h).trim() !== '')
+        ? headers.map(h => {
+            const key = String(h).trim().toLowerCase();
+            return mapVal.hasOwnProperty(key) ? mapVal[key] : '';
+          })
+        : [mapVal.id, mapVal.name, mapVal.brand, mapVal.quality, mapVal.price, mapVal.stock, mapVal.notes];
+
+      sheetKatalog.appendRow(newRow);
+      SpreadsheetApp.flush();
     }
 
     return ContentService.createTextOutput(JSON.stringify({ status: 'success' }))
@@ -927,11 +1050,15 @@ function doPost(e) {
 function kurangiStokLCD(sheet, lcdId, qty) {
   if (!sheet) return;
   const rows = sheet.getDataRange().getValues();
+  const headers = rows[0] ? rows[0].map(h => String(h).trim().toLowerCase()) : [];
+  const idCol = headers.indexOf('id') > -1 ? headers.indexOf('id') : 0;
+  const stockCol = headers.indexOf('stock') > -1 ? headers.indexOf('stock') + 1 : 6;
+
   for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]) === String(lcdId)) {
-      const currentStock = Number(rows[i][5]) || 0;
+    if (String(rows[i][idCol]).trim() === String(lcdId).trim()) {
+      const currentStock = Number(rows[i][stockCol - 1]) || 0;
       const newStock = Math.max(0, currentStock - qty);
-      sheet.getRange(i + 1, 6).setValue(newStock);
+      sheet.getRange(i + 1, stockCol).setValue(newStock);
       break;
     }
   }
@@ -1019,25 +1146,6 @@ function getRowsData(sheet) {
           </div>
         </div>
 
-        <!-- Pilihan Stok LCD Otomatis -->
-        <div class="p-4 rounded-xl bg-blue-50/60 border border-royal-100 space-y-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <label class="text-xs font-bold text-[#1565c0] flex items-center gap-1.5">
-              <i data-lucide="layers" class="w-4 h-4"></i> Rincian Part / Jasa Servis (Bisa Lebih dari 2 Item)
-            </label>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="addServicePartRow()" class="px-2.5 py-1 rounded-lg bg-[#1565c0] hover:bg-[#1254a1] text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer">
-                <i data-lucide="plus" class="w-3 h-3"></i> Tambah Part / Jasa
-              </button>
-              <span class="text-[11px] text-slate-500">Stok LCD katalog otomatis berkurang 1 per item</span>
-            </div>
-          </div>
-
-          <div id="srvPartsListContainer" class="space-y-2.5">
-            <!-- Rendered dynamically via JS -->
-          </div>
-        </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Total Modal Part (Rp)</label>
@@ -1084,59 +1192,7 @@ function getRowsData(sheet) {
   </div>
 
   <!-- =========================================================
-       MODAL 2: TAMBAH VARIAN LCD BARU KE KATALOG
-       ========================================================= -->
-  <div id="addLcdModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-md border border-slate-200 shadow-2xl overflow-hidden">
-      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-        <h3 class="font-bold text-sm">Tambah Item LCD ke Katalog</h3>
-        <button onclick="closeModal('addLcdModal')" class="text-slate-400 hover:text-white cursor-pointer">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <form onsubmit="handleAddNewLcdItem(event)" class="p-6 space-y-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Tipe HP / LCD *</label>
-          <input type="text" id="newLcdName" required placeholder="Contoh: Oppo A16 / Realme C25" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm">
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Merek</label>
-            <select id="newLcdBrand" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
-              <option value="OPPO">OPPO</option>
-              <option value="Vivo">Vivo</option>
-              <option value="Samsung">Samsung</option>
-              <option value="Xiaomi">Xiaomi</option>
-              <option value="Infinix">Infinix</option>
-              <option value="Realme">Realme</option>
-              <option value="Lainnya">Lainnya</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Kualitas</label>
-            <input type="text" id="newLcdQuality" value="OG / Incell" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Harga Katalog (Rp) *</label>
-            <input type="number" id="newLcdPrice" required value="135000" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Stok Awal *</label>
-            <input type="number" id="newLcdStock" required value="1" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
-          </div>
-        </div>
-        <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeModal('addLcdModal')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold cursor-pointer">Batal</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-[#1565c0] text-white text-xs font-bold cursor-pointer">Simpan ke Katalog</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- =========================================================
-       MODAL 3: STRUK / NOTA TRANSAKSI (SERVIS & LCD) SIAP PRINT & WA
+       MODAL 2: STRUK / NOTA TRANSAKSI (SERVIS & LCD) SIAP PRINT & WA
        ========================================================= -->
   <div id="receiptModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-md border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
@@ -1173,7 +1229,7 @@ function getRowsData(sheet) {
   </div>
 
   <!-- =========================================================
-       MODAL 4: KONFIRMASI HAPUS DATA SERVIS
+       MODAL 3: KONFIRMASI HAPUS DATA SERVIS
        ========================================================= -->
   <div id="deleteServiceModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-md border border-slate-200 shadow-2xl overflow-hidden">
@@ -1202,7 +1258,7 @@ function getRowsData(sheet) {
   </div>
 
   <!-- =========================================================
-       MODAL 5: GARANSI & UCAPAN TERIMAKASIH SERVIS SELESAI
+       MODAL 4: GARANSI & UCAPAN TERIMAKASIH SERVIS SELESAI
        ========================================================= -->
   <div id="warrantyCompletedModal" class="fixed inset-0 z-50 hidden bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-lg border border-slate-200 shadow-2xl overflow-hidden">
@@ -1372,7 +1428,7 @@ function getRowsData(sheet) {
       lcdCatalog: [],
       services: [],
       lcdSales: [],
-      hutangPiutang: [],
+      restockHistory: [],
       cart: [],
       hasSyncedFromSheet: false,
       settings: {
@@ -1384,7 +1440,7 @@ function getRowsData(sheet) {
       filters: {
         serviceStatus: 'ALL',
         lcdBrand: 'ALL',
-        hutangType: 'ALL'
+        restokMode: 'EXISTING'
       }
     };
 
@@ -1511,15 +1567,15 @@ function getRowsData(sheet) {
         appState.lcdSales = [];
       }
 
-      const savedHutang = localStorage.getItem('daka_hutang_piutang');
-      if (savedHutang) {
+      const savedRestock = localStorage.getItem('daka_restock_history');
+      if (savedRestock) {
         try {
-          appState.hutangPiutang = JSON.parse(savedHutang);
+          appState.restockHistory = JSON.parse(savedRestock);
         } catch (_) {
-          appState.hutangPiutang = [];
+          appState.restockHistory = [];
         }
       } else {
-        appState.hutangPiutang = [];
+        appState.restockHistory = [];
       }
     }
 
@@ -1527,7 +1583,7 @@ function getRowsData(sheet) {
       localStorage.setItem('daka_lcd_catalog', JSON.stringify(appState.lcdCatalog));
       localStorage.setItem('daka_services', JSON.stringify(appState.services));
       localStorage.setItem('daka_lcd_sales', JSON.stringify(appState.lcdSales));
-      localStorage.setItem('daka_hutang_piutang', JSON.stringify(appState.hutangPiutang));
+      localStorage.setItem('daka_restock_history', JSON.stringify(appState.restockHistory));
       localStorage.setItem('daka_settings', JSON.stringify(appState.settings));
       localStorage.setItem('daka_has_synced', appState.hasSyncedFromSheet ? 'true' : 'false');
     }
@@ -1562,7 +1618,7 @@ function getRowsData(sheet) {
     // 4. NAVIGASI TAB & SIDEBAR
     // =========================================================================
     function switchTab(tabName) {
-      ['dashboard', 'service', 'lcd', 'hutang', 'settings'].forEach(t => {
+      ['dashboard', 'service', 'lcd', 'restok', 'settings'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add('hidden');
         const navBtn = document.getElementById(`nav-${t}`);
         if (navBtn) {
@@ -1580,7 +1636,7 @@ function getRowsData(sheet) {
         dashboard: 'Dashboard Utama & Ringkasan Harian',
         service: 'Antrean & Manajemen Data Servis HP',
         lcd: 'Kasir & Penjualan Stok LCD (Live)',
-        hutang: 'Catatan Hutang & Piutang',
+        restok: 'Belanja Barang & Restok Katalog LCD',
         settings: 'Pengaturan & Integrasi Google Sheets'
       };
       document.getElementById('pageTitle').textContent = titles[tabName];
@@ -1591,7 +1647,9 @@ function getRowsData(sheet) {
         renderLcdCatalog();
         renderLcdCart();
       }
-      if (tabName === 'hutang') renderHutangPiutang();
+      if (tabName === 'restok') {
+        renderRestokSection();
+      }
     }
 
     // =========================================================================
@@ -1763,7 +1821,10 @@ function getRowsData(sheet) {
 
     async function pushToGoogleSheets(payload) {
       const url = appState.settings.webAppUrl.trim();
-      if (!url) return;
+      if (!url) {
+        showToast('Web App URL belum diisi. Perubahan hanya tersimpan lokal.', 'error');
+        return;
+      }
 
       try {
         await fetch(url, {
@@ -1774,7 +1835,7 @@ function getRowsData(sheet) {
         });
         setTimeout(() => {
           syncWithGoogleSheets(false);
-        }, 1600);
+        }, 3200);
       } catch (e) {
         console.error('POST Error:', e);
         showToast('Gagal mengirim perubahan ke Google Sheets.', 'error');
@@ -1844,9 +1905,8 @@ function getRowsData(sheet) {
       document.getElementById('sidebarActiveServiceBadge').textContent = activeCount;
       const totalLcdReadyStock = appState.lcdCatalog.reduce((sum, item) => sum + (Number(item.stock) || 0), 0);
       document.getElementById('sidebarLcdStockBadge').textContent = totalLcdReadyStock;
-      const unpaidHutangCount = (appState.hutangPiutang || []).filter(h => !h.lunas).length;
-      const hutangBadge = document.getElementById('sidebarHutangBadge');
-      if (hutangBadge) hutangBadge.textContent = unpaidHutangCount;
+      const restokBadge = document.getElementById('sidebarRestokBadge');
+      if (restokBadge) restokBadge.textContent = (appState.restockHistory || []).length;
 
       document.getElementById('legendWaiting').textContent = waitingServices.length;
       document.getElementById('legendProcess').textContent = inProgressServices.length;
@@ -2431,6 +2491,7 @@ function getRowsData(sheet) {
       document.getElementById('newServiceModal').classList.remove('hidden');
       lucide.createIcons();
     }
+
     function handleCreateService(e) {
       e.preventDefault();
       const parts = collectServicePartsFromUI();
@@ -2742,14 +2803,11 @@ function getRowsData(sheet) {
     function formatWaNumber(rawPhone) {
       let phone = String(rawPhone || '').replace(/[^0-9]/g, '');
       if (!phone) return '';
-      // Jika diawali '620' (contoh salah ketik 620812...), ubah jadi '62'
       if (phone.startsWith('620')) {
         phone = '62' + phone.slice(3);
       } else if (phone.startsWith('0')) {
-        // 0812... -> 62812...
         phone = '62' + phone.slice(1);
       } else if (phone.startsWith('8')) {
-        // 812... (lupa angka 0 di depan) -> 62812...
         phone = '62' + phone;
       }
       return phone;
@@ -3043,195 +3101,457 @@ function getRowsData(sheet) {
     }
 
     // =========================================================================
-    // 8B. HUTANG PIUTANG (CATAT HUTANG & PIUTANG)
+    // 8B. BELANJA & RESTOK LCD (TAMBAH STOK PRODUK LAMA / BUAT PRODUK BARU)
     // =========================================================================
-    function setHutangFilter(type) {
-      appState.filters.hutangType = type;
-      document.querySelectorAll('.hutang-filter-btn').forEach(btn => {
-        if (btn.dataset.hfilter === type) {
-          btn.className = 'hutang-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1565c0] text-white cursor-pointer';
-        } else {
-          btn.className = 'hutang-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer';
-        }
+    function setRestokMode(mode) {
+      appState.filters.restokMode = mode;
+      const existingBtn = document.getElementById('restokModeExistingBtn');
+      const newBtn = document.getElementById('restokModeNewBtn');
+      const existingFields = document.getElementById('restokExistingFields');
+      const newFields = document.getElementById('restokNewFields');
+      const submitLabel = document.getElementById('restokSubmitBtnLabel');
+
+      if (mode === 'EXISTING') {
+        existingBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-[#1565c0] text-white shadow-2xs transition-all cursor-pointer flex items-center justify-center gap-1.5';
+        newBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer flex items-center justify-center gap-1.5';
+        existingFields.classList.remove('hidden');
+        newFields.classList.add('hidden');
+        submitLabel.textContent = 'Simpan Belanja & Tambah Stok';
+        populateRestokProductOptions();
+      } else {
+        newBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-[#1565c0] text-white shadow-2xs transition-all cursor-pointer flex items-center justify-center gap-1.5';
+        existingBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer flex items-center justify-center gap-1.5';
+        newFields.classList.remove('hidden');
+        existingFields.classList.add('hidden');
+        submitLabel.textContent = 'Buat Produk Baru & Simpan Stok';
+      }
+      lucide.createIcons();
+    }
+
+    function populateRestokProductOptions(selectedId = '') {
+      const selectEl = document.getElementById('restokExistingSelect');
+      if (!selectEl) return;
+
+      const query = (document.getElementById('restokSearchProductInput')?.value || '').toLowerCase().trim();
+      const filtered = appState.lcdCatalog.filter(item => {
+        if (!query || String(item.id) === String(selectedId)) return true;
+        return String(item.name || '').toLowerCase().includes(query) ||
+          String(item.brand || '').toLowerCase().includes(query) ||
+          String(item.quality || '').toLowerCase().includes(query) ||
+          String(item.id || '').toLowerCase().includes(query);
       });
-      renderHutangPiutang();
+
+      if (filtered.length === 0) {
+        selectEl.innerHTML = `<option value="">-- Tidak ada tipe LCD cocok --</option>`;
+        document.getElementById('restokSelectedInfoBox')?.classList.add('hidden');
+        return;
+      }
+
+      selectEl.innerHTML = filtered.map(item => {
+        const isSel = selectedId && String(item.id) === String(selectedId) ? 'selected' : '';
+        return `<option value="${item.id}" ${isSel}>${item.name} (${item.brand}) — Stok: ${item.stock} pcs</option>`;
+      }).join('');
+
+      if (selectedId) {
+        selectEl.value = String(selectedId);
+      }
+      handleRestokExistingSelectChange();
     }
 
-    function handleSaveHutang(e) {
+    function filterRestokProductOptions() {
+      const currentVal = document.getElementById('restokExistingSelect')?.value || '';
+      populateRestokProductOptions(currentVal);
+    }
+
+    function handleRestokSearchEnter(event, rawKeyword) {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      filterRestokProductOptions();
+      renderRestokQuickMatches(rawKeyword);
+    }
+
+    function renderRestokQuickMatches(rawKeyword) {
+      const box = document.getElementById('restokQuickMatchesBox');
+      if (!box) return;
+
+      const q = String(rawKeyword || '').toLowerCase().trim();
+      if (!q) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
+      const matches = appState.lcdCatalog.filter(item =>
+        String(item.name || '').toLowerCase().includes(q) ||
+        String(item.brand || '').toLowerCase().includes(q) ||
+        String(item.quality || '').toLowerCase().includes(q) ||
+        String(item.id || '').toLowerCase().includes(q)
+      );
+
+      box.classList.remove('hidden');
+
+      if (matches.length === 0) {
+        box.innerHTML = `
+          <div class="flex items-center justify-between gap-2 text-xs text-slate-600">
+            <span>Tidak ada produk LCD cocok untuk "<strong>${rawKeyword}</strong>".</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="switchRestokToNewWithKeyword('${rawKeyword.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-[#1565c0] text-white text-[11px] font-bold cursor-pointer">
+                + Buat Baru
+              </button>
+              <button type="button" onclick="closeRestokQuickMatches()" class="text-[11px] text-slate-500 hover:text-slate-800 font-semibold cursor-pointer">Tutup</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between text-[11px] font-bold text-[#1565c0]">
+          <span>Stok Katalog Ditemukan (${matches.length} tipe) — Klik Pilih:</span>
+          <button type="button" onclick="closeRestokQuickMatches()" class="text-slate-500 hover:text-slate-800 font-semibold cursor-pointer">Tutup</button>
+        </div>
+        <div class="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+          ${matches.map(item => {
+            const stockNum = Number(item.stock) || 0;
+            return `
+              <div class="p-2.5 rounded-xl bg-white border border-blue-200 hover:border-[#1565c0] flex items-center justify-between gap-2 text-xs transition-all">
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-900 truncate">${item.name}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${item.brand} • ${item.quality || '-'}</div>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <div class="text-right">
+                    <div class="font-bold text-[#1565c0]">Modal ${formatRupiah(item.price)}</div>
+                    <div class="text-[10px] font-bold ${stockNum > 0 ? 'text-emerald-600' : 'text-rose-600'}">Stok: ${stockNum} pcs</div>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="pickRestokSearchMatch('${item.id}')"
+                    class="px-2.5 py-1.5 rounded-lg bg-[#1565c0] hover:bg-[#1254a1] text-white text-[11px] font-bold cursor-pointer">
+                    Pilih
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function closeRestokQuickMatches() {
+      const box = document.getElementById('restokQuickMatchesBox');
+      if (box) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+      }
+    }
+
+    function pickRestokSearchMatch(lcdId) {
+      const searchInput = document.getElementById('restokSearchProductInput');
+      if (searchInput) searchInput.value = '';
+      populateRestokProductOptions(lcdId);
+      closeRestokQuickMatches();
+
+      const qtyInput = document.getElementById('restokQty');
+      if (qtyInput) {
+        qtyInput.focus();
+        qtyInput.select();
+      }
+      showToast('Produk dipilih — silakan isi jumlah belanja lalu klik Simpan Belanja.', 'info');
+    }
+
+    function switchRestokToNewWithKeyword(keyword) {
+      closeRestokQuickMatches();
+      setRestokMode('NEW');
+      const newNameInput = document.getElementById('restokNewName');
+      if (newNameInput) {
+        newNameInput.value = keyword || '';
+        newNameInput.focus();
+      }
+    }
+
+    function handleRestokExistingSelectChange() {
+      const selectEl = document.getElementById('restokExistingSelect');
+      const infoBox = document.getElementById('restokSelectedInfoBox');
+      if (!selectEl || !infoBox) return;
+
+      const item = appState.lcdCatalog.find(c => String(c.id) === String(selectEl.value));
+      if (!item) {
+        infoBox.classList.add('hidden');
+        return;
+      }
+
+      infoBox.classList.remove('hidden');
+      document.getElementById('restokInfoBrandQuality').textContent = `${item.brand || '-'} • ${item.quality || '-'}`;
+      document.getElementById('restokInfoCurrentStock').textContent = `${Number(item.stock) || 0} pcs • Modal: ${formatRupiah(item.price)}`;
+      document.getElementById('restokUnitCost').value = Number(item.price) || 0;
+      updateRestokSubtotalPreview();
+    }
+
+    function updateRestokSubtotalPreview() {
+      const qty = Math.max(1, Number(document.getElementById('restokQty')?.value) || 0);
+      const unitCost = Math.max(0, Number(document.getElementById('restokUnitCost')?.value) || 0);
+      const preview = document.getElementById('restokSubtotalPreview');
+      if (preview) {
+        preview.textContent = formatRupiah(qty * unitCost);
+      }
+    }
+
+    function quickSelectRestokItem(lcdId) {
+      switchTab('restok');
+      setRestokMode('EXISTING');
+      const searchInput = document.getElementById('restokSearchProductInput');
+      if (searchInput) searchInput.value = '';
+      populateRestokProductOptions(lcdId);
+      const qtyInput = document.getElementById('restokQty');
+      if (qtyInput) {
+        qtyInput.value = 1;
+        qtyInput.focus();
+      }
+      updateRestokSubtotalPreview();
+      showToast('Produk dipilih — silakan isi jumlah belanja lalu simpan.', 'info');
+    }
+
+    function handleSaveRestok(e) {
       e.preventDefault();
-      const type = document.getElementById('hutangType').value;
-      const person = document.getElementById('hutangPerson').value.trim();
-      const phone = document.getElementById('hutangPhone').value.trim();
-      const dueDate = document.getElementById('hutangDueDate')?.value || '';
-      const amount = Math.max(0, Number(document.getElementById('hutangAmount').value) || 0);
-      const note = document.getElementById('hutangNote').value.trim() || '-';
+      const mode = appState.filters.restokMode || 'EXISTING';
+      const qty = Math.max(1, Number(document.getElementById('restokQty').value) || 0);
+      const unitCost = Math.max(0, Number(document.getElementById('restokUnitCost').value) || 0);
+      const supplier = (document.getElementById('restokSupplier').value || '').trim() || 'Supplier Umum';
+      const note = (document.getElementById('restokNote').value || '').trim();
+      const totalSpend = qty * unitCost;
 
-      if (!person || amount <= 0) {
-        showToast('Isi nama dan nominal yang valid.', 'error');
-        return;
+      if (mode === 'EXISTING') {
+        const lcdId = document.getElementById('restokExistingSelect').value;
+        const product = appState.lcdCatalog.find(c => String(c.id) === String(lcdId));
+        if (!product) {
+          showToast('Pilih produk LCD yang akan ditambah stoknya.', 'error');
+          return;
+        }
+
+        const prevStock = Number(product.stock) || 0;
+        const newStock = prevStock + qty;
+        product.stock = newStock;
+        if (unitCost > 0) {
+          product.price = unitCost;
+        }
+
+        const logItem = {
+          id: 'STK-' + String(Date.now()).slice(-6),
+          date: getTodayDateString(),
+          type: 'RESTOK',
+          lcdId: product.id,
+          productName: product.name,
+          brand: product.brand,
+          qty,
+          unitCost,
+          totalSpend,
+          supplier,
+          note
+        };
+
+        appState.restockHistory.unshift(logItem);
+        saveToLocalStorage();
+        pushToGoogleSheets({
+          action: 'updateStokLCD',
+          id: product.id,
+          stock: newStock,
+          price: product.price
+        });
+
+        document.getElementById('restokQty').value = 1;
+        document.getElementById('restokNote').value = '';
+        refreshAllViews();
+        showToast(`Stok ${product.name} bertambah +${qty} pcs (Total: ${newStock} pcs)!`, 'success');
+      } else {
+        const newName = (document.getElementById('restokNewName').value || '').trim();
+        const newBrand = document.getElementById('restokNewBrand').value;
+        const newQuality = (document.getElementById('restokNewQuality').value || '').trim() || 'LCD OG, tampilan jernih dan touch responsif';
+
+        if (!newName) {
+          showToast('Masukkan nama tipe HP / produk baru terlebih dahulu.', 'error');
+          return;
+        }
+
+        const newProduct = {
+          id: String(Math.floor(100000 + Math.random() * 900000)),
+          name: newName,
+          brand: newBrand,
+          quality: newQuality,
+          price: unitCost,
+          stock: qty,
+          notes: note || 'LCD Bergaransi SEGEL WAJIB ADA'
+        };
+
+        appState.lcdCatalog.unshift(newProduct);
+
+        const logItem = {
+          id: 'STK-' + String(Date.now()).slice(-6),
+          date: getTodayDateString(),
+          type: 'BARU',
+          lcdId: newProduct.id,
+          productName: newProduct.name,
+          brand: newProduct.brand,
+          qty,
+          unitCost,
+          totalSpend,
+          supplier,
+          note
+        };
+
+        appState.restockHistory.unshift(logItem);
+        saveToLocalStorage();
+        pushToGoogleSheets({
+          action: 'addKatalogLCD',
+          data: newProduct
+        });
+
+        document.getElementById('restokNewName').value = '';
+        document.getElementById('restokQty').value = 1;
+        document.getElementById('restokNote').value = '';
+        refreshAllViews();
+        showToast(`Produk baru "${newName}" dibuat dengan stok awal ${qty} pcs!`, 'success');
       }
-
-      const item = {
-        id: 'HTG-' + String(Date.now()).slice(-6),
-        date: getTodayDateString(),
-        dueDate,
-        type,
-        person,
-        phone,
-        amount,
-        note,
-        lunas: false
-      };
-
-      appState.hutangPiutang.unshift(item);
-      saveToLocalStorage();
-      document.getElementById('hutangForm').reset();
-      renderHutangPiutang();
-      updateDashboardAnalytics();
-      showToast(`Catatan ${type === 'PIUTANG' ? 'Piutang' : 'Hutang'} atas nama ${person} tersimpan!`, 'success');
     }
 
-    function exportHutangCsv() {
-      const list = appState.hutangPiutang || [];
+    function deleteRestokHistoryItem(id) {
+      appState.restockHistory = appState.restockHistory.filter(r => String(r.id) !== String(id));
+      saveToLocalStorage();
+      renderRestokSection();
+      updateDashboardAnalytics();
+      showToast('Riwayat belanja dihapus (stok katalog tetap tersimpan).', 'info');
+    }
+
+    function exportRestokCsv() {
+      const list = appState.restockHistory || [];
       if (list.length === 0) {
-        showToast('Belum ada data hutang/piutang untuk diexport.', 'info');
+        showToast('Belum ada riwayat belanja stok untuk diexport.', 'info');
         return;
       }
-      const headers = ['ID', 'Tanggal', 'Jatuh Tempo', 'Jenis', 'Nama', 'No WA', 'Keterangan', 'Nominal', 'Status'];
-      const rows = list.map(h => [
-        h.id, h.date, h.dueDate || '-', h.type,
-        `"${String(h.person || '').replace(/"/g, '""')}"`,
-        h.phone || '-',
-        `"${String(h.note || '').replace(/"/g, '""')}"`,
-        h.amount,
-        h.lunas ? 'Lunas' : 'Belum Lunas'
+      const headers = ['ID', 'Tanggal', 'Jenis', 'Nama Produk', 'Merek', 'Qty', 'Harga Satuan', 'Total Belanja', 'Supplier', 'Catatan'];
+      const rows = list.map(r => [
+        r.id, r.date, r.type,
+        `"${String(r.productName || '').replace(/"/g, '""')}"`,
+        r.brand || '-',
+        r.qty,
+        r.unitCost,
+        r.totalSpend,
+        `"${String(r.supplier || '').replace(/"/g, '""')}"`,
+        `"${String(r.note || '').replace(/"/g, '""')}"`
       ].join(','));
       const csv = [headers.join(','), ...rows].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `catatan-hutang-piutang-${getTodayDateString()}.csv`;
+      a.download = `riwayat-belanja-stok-${getTodayDateString()}.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('File CSV Hutang Piutang berhasil diunduh!', 'success');
+      showToast('File CSV Riwayat Belanja Stok berhasil diunduh!', 'success');
     }
 
-    function toggleHutangLunas(id) {
-      const item = appState.hutangPiutang.find(h => String(h.id) === String(id));
-      if (!item) return;
-      item.lunas = !item.lunas;
-      saveToLocalStorage();
-      renderHutangPiutang();
-      updateDashboardAnalytics();
-      showToast(`${item.person} ditandai ${item.lunas ? 'LUNAS' : 'BELUM LUNAS'}.`, 'info');
-    }
-
-    function deleteHutangItem(id) {
-      appState.hutangPiutang = appState.hutangPiutang.filter(h => String(h.id) !== String(id));
-      saveToLocalStorage();
-      renderHutangPiutang();
-      updateDashboardAnalytics();
-      showToast('Catatan hutang/piutang dihapus.', 'info');
-    }
-
-    function sendHutangWhatsApp(id) {
-      const item = appState.hutangPiutang.find(h => String(h.id) === String(id));
-      if (!item) return;
-      const label = item.type === 'PIUTANG' ? 'sisa tagihan/piutang' : 'catatan hutang';
-      const msg = `Halo Kak *${item.person}*,\nPengingat dari *${appState.settings.shopName}* mengenai ${label} (${item.note}) sebesar *${formatRupiah(item.amount)}* (${item.date}).\nTerima kasih atas perhatiannya 🙏`;
-      const cleanPhone = formatWaNumber(item.phone);
-      copyTextFallback(msg);
-      const waUrl = cleanPhone
-        ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
-        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-      window.open(waUrl, '_blank', 'noopener,noreferrer');
-    }
-
-    function renderHutangPiutang() {
-      const list = appState.hutangPiutang || [];
-      const activePiutang = list.filter(h => h.type === 'PIUTANG' && !h.lunas);
-      const activeHutang = list.filter(h => h.type === 'HUTANG' && !h.lunas);
-
-      const sumPiutang = activePiutang.reduce((s, h) => s + (Number(h.amount) || 0), 0);
-      const sumHutang = activeHutang.reduce((s, h) => s + (Number(h.amount) || 0), 0);
-      const selisih = sumPiutang - sumHutang;
-
-      const elPiutang = document.getElementById('kpiTotalPiutang');
-      const elHutang = document.getElementById('kpiTotalHutang');
-      const elSelisih = document.getElementById('kpiSelisihHutangPiutang');
-      if (elPiutang) elPiutang.textContent = formatRupiah(sumPiutang);
-      if (elHutang) elHutang.textContent = formatRupiah(sumHutang);
-      if (elSelisih) elSelisih.textContent = formatRupiah(selisih);
-
-      const elPiutangCnt = document.getElementById('kpiPiutangCount');
-      const elHutangCnt = document.getElementById('kpiHutangCount');
-      if (elPiutangCnt) elPiutangCnt.textContent = `${activePiutang.length} belum lunas`;
-      if (elHutangCnt) elHutangCnt.textContent = `${activeHutang.length} belum lunas`;
-
-      const sidebarBadge = document.getElementById('sidebarHutangBadge');
-      if (sidebarBadge) sidebarBadge.textContent = activePiutang.length + activeHutang.length;
-
-      const tbody = document.getElementById('hutangTableBody');
+    function renderRestokHistory() {
+      const tbody = document.getElementById('restokHistoryTableBody');
       if (!tbody) return;
 
-      const filterType = appState.filters.hutangType || 'ALL';
-      const searchQ = (document.getElementById('hutangSearchInput')?.value || '').toLowerCase().trim();
-      const filtered = list.filter(h => {
-        const matchType =
-          filterType === 'ALL' ||
-          (filterType === 'BELUM' && !h.lunas) ||
-          (filterType === 'LUNAS' && h.lunas) ||
-          h.type === filterType;
-        const matchSearch = !searchQ ||
-          String(h.person || '').toLowerCase().includes(searchQ) ||
-          String(h.note || '').toLowerCase().includes(searchQ) ||
-          String(h.phone || '').toLowerCase().includes(searchQ);
-        return matchType && matchSearch;
+      const q = (document.getElementById('restokHistorySearch')?.value || '').toLowerCase().trim();
+      const filtered = (appState.restockHistory || []).filter(r => {
+        if (!q) return true;
+        return String(r.productName || '').toLowerCase().includes(q) ||
+          String(r.supplier || '').toLowerCase().includes(q) ||
+          String(r.brand || '').toLowerCase().includes(q) ||
+          String(r.note || '').toLowerCase().includes(q);
       });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400 text-sm">Belum ada catatan hutang atau piutang.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-400 text-xs">Belum ada catatan belanja stok. Isi formulir di kiri saat kulakan barang.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map(h => {
-        const isPiutang = h.type === 'PIUTANG';
+      tbody.innerHTML = filtered.map(r => {
+        const isNew = r.type === 'BARU';
         return `
-          <tr class="hover:bg-slate-50/90 transition-colors ${h.lunas ? 'opacity-65' : ''}">
-            <td class="py-3.5 px-4">
-              <div class="text-xs text-slate-500 font-mono">${h.date}</div>
-              <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${isPiutang ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
-                ${isPiutang ? 'Piutang' : 'Hutang'}
+          <tr class="hover:bg-slate-50/90 transition-colors">
+            <td class="py-3 px-4">
+              <div class="text-xs text-slate-500 font-mono">${r.date}</div>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${isNew ? 'bg-blue-100 text-[#1565c0]' : 'bg-emerald-100 text-emerald-700'}">
+                ${isNew ? 'Produk Baru' : 'Tambah Stok'}
               </span>
             </td>
-            <td class="py-3.5 px-4">
-              <div class="font-bold text-slate-900">${h.person}</div>
-              <div class="text-xs text-slate-500 font-mono">${h.phone || '-'}</div>
+            <td class="py-3 px-4">
+              <div class="font-bold text-slate-900 text-xs">${r.productName}</div>
+              <div class="text-[11px] text-slate-500">Supplier: ${r.supplier || '-'}</div>
+              ${r.note ? `<div class="text-[10px] text-slate-400 italic">${r.note}</div>` : ''}
             </td>
-            <td class="py-3.5 px-4 text-xs text-slate-700">
-              <div>${h.note || '-'}</div>
-              ${h.dueDate ? `<div class="text-[11px] text-amber-700 font-semibold mt-0.5">Jatuh tempo: ${h.dueDate}</div>` : ''}
+            <td class="py-3 px-4 text-xs">
+              <div class="font-bold text-emerald-700">+${r.qty} pcs</div>
+              <div class="text-[11px] text-slate-500">@ ${formatRupiah(r.unitCost)}</div>
             </td>
-            <td class="py-3.5 px-4 font-extrabold ${isPiutang ? 'text-emerald-700' : 'text-rose-700'}">${formatRupiah(h.amount)}</td>
-            <td class="py-3.5 px-4">
-              <button type="button" onclick="toggleHutangLunas('${h.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer ${h.lunas ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                ${h.lunas ? 'Lunas' : 'Belum Lunas'}
-              </button>
+            <td class="py-3 px-4 font-extrabold text-xs text-slate-900">
+              ${formatRupiah(r.totalSpend)}
             </td>
-            <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
-              <button type="button" onclick="sendHutangWhatsApp('${h.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
-                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WA
-              </button>
-              <button type="button" onclick="deleteHutangItem('${h.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+            <td class="py-3 px-4 text-right">
+              <button type="button" onclick="deleteRestokHistoryItem('${r.id}')" title="Hapus Riwayat" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 cursor-pointer">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               </button>
             </td>
           </tr>
         `;
       }).join('');
+      lucide.createIcons();
+    }
+
+    function renderRestokSection() {
+      const today = getTodayDateString();
+      const history = appState.restockHistory || [];
+      const todayItems = history.filter(r => r.date === today);
+      const todaySpend = todayItems.reduce((s, r) => s + (Number(r.totalSpend) || 0), 0);
+      const todayUnits = todayItems.reduce((s, r) => s + (Number(r.qty) || 0), 0);
+
+      const totalCatalogStock = appState.lcdCatalog.reduce((s, i) => s + (Number(i.stock) || 0), 0);
+      const emptyItems = appState.lcdCatalog.filter(i => (Number(i.stock) || 0) <= 0);
+
+      const elSpend = document.getElementById('kpiRestokTodaySpend');
+      const elUnits = document.getElementById('kpiRestokTodayUnits');
+      const elCatStock = document.getElementById('kpiRestokTotalCatalogStock');
+      const elCatVar = document.getElementById('kpiRestokTotalVariants');
+      const elEmpty = document.getElementById('kpiRestokEmptyCount');
+
+      if (elSpend) elSpend.textContent = formatRupiah(todaySpend);
+      if (elUnits) elUnits.textContent = `${todayUnits} pcs masuk hari ini`;
+      if (elCatStock) elCatStock.textContent = `${totalCatalogStock} Pcs`;
+      if (elCatVar) elCatVar.textContent = `Dari ${appState.lcdCatalog.length} varian tipe di katalog`;
+      if (elEmpty) elEmpty.textContent = `${emptyItems.length} Tipe`;
+
+      const sidebarBadge = document.getElementById('sidebarRestokBadge');
+      if (sidebarBadge) sidebarBadge.textContent = history.length;
+
+      if (appState.filters.restokMode === 'EXISTING') {
+        populateRestokProductOptions(document.getElementById('restokExistingSelect')?.value || '');
+      }
+      updateRestokSubtotalPreview();
+      renderRestokHistory();
+
+      const lowStockBox = document.getElementById('lowStockQuickList');
+      if (lowStockBox) {
+        if (emptyItems.length === 0) {
+          lowStockBox.innerHTML = `<div class="col-span-full text-xs text-emerald-700 bg-emerald-50/80 border border-emerald-200 rounded-xl p-3">Semua varian LCD di katalog saat ini masih memiliki stok (&gt; 0 pcs).</div>`;
+        } else {
+          lowStockBox.innerHTML = emptyItems.slice(0, 8).map(item => `
+            <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200/80 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900 truncate">${item.name}</div>
+                <div class="text-[11px] text-slate-500">${item.brand} • Modal: ${formatRupiah(item.price)}</div>
+              </div>
+              <button type="button" onclick="quickSelectRestokItem('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#1565c0] hover:bg-[#1254a1] text-white text-[11px] font-bold shrink-0 cursor-pointer">
+                + Restok
+              </button>
+            </div>
+          `).join('');
+        }
+      }
       lucide.createIcons();
     }
 
@@ -3307,14 +3627,23 @@ function getRowsData(sheet) {
                 <div class="text-[10px] text-slate-400">Modal / Katalog</div>
                 <div class="text-xs font-extrabold text-[#1565c0]">${formatRupiah(item.price)}</div>
               </div>
-              <button
-                type="button"
-                onclick="addLcdToCart('${item.id}', ${sellSuggestion})"
-                ${!isReady ? 'disabled' : ''}
-                class="px-3 py-2 rounded-xl bg-[#1565c0] hover:bg-[#1254a1] disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold flex items-center gap-1 transition-all cursor-pointer">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                <span>Pilih</span>
-              </button>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onclick="quickSelectRestokItem('${item.id}')"
+                  title="Belanja / Tambah Stok"
+                  class="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-all cursor-pointer">
+                  <i data-lucide="package-plus" class="w-3.5 h-3.5"></i>
+                </button>
+                <button
+                  type="button"
+                  onclick="addLcdToCart('${item.id}', ${sellSuggestion})"
+                  ${!isReady ? 'disabled' : ''}
+                  class="px-3 py-2 rounded-xl bg-[#1565c0] hover:bg-[#1254a1] disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold flex items-center gap-1 transition-all cursor-pointer">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Pilih</span>
+                </button>
+              </div>
             </div>
           </div>
         `;
@@ -3543,39 +3872,6 @@ function getRowsData(sheet) {
       lucide.createIcons();
     }
 
-    function openAddLcdModal() {
-      document.getElementById('addLcdModal').classList.remove('hidden');
-      lucide.createIcons();
-    }
-
-    function handleAddNewLcdItem(e) {
-      e.preventDefault();
-      const name = document.getElementById('newLcdName').value.trim();
-      const brand = document.getElementById('newLcdBrand').value;
-      const quality = document.getElementById('newLcdQuality').value.trim() || 'OG / Incell';
-      const price = Math.max(0, Number(document.getElementById('newLcdPrice').value) || 0);
-      const stock = Math.max(0, Number(document.getElementById('newLcdStock').value) || 0);
-
-      if (!name) return;
-
-      const newItem = {
-        id: String(Math.floor(100000 + Math.random() * 900000)),
-        name,
-        brand,
-        quality,
-        price,
-        stock,
-        notes: 'LCD Bergaransi SEGEL WAJIB ADA'
-      };
-
-      appState.lcdCatalog.unshift(newItem);
-      saveToLocalStorage();
-      e.target.reset();
-      closeModal('addLcdModal');
-      refreshAllViews();
-      showToast(`Tipe LCD "${name}" ditambahkan ke katalog!`, 'success');
-    }
-
     function closeModal(modalId) {
       const el = document.getElementById(modalId);
       if (el) el.classList.add('hidden');
@@ -3587,7 +3883,7 @@ function getRowsData(sheet) {
       renderServicesTable();
       renderLcdCatalog();
       renderLcdCart();
-      renderHutangPiutang();
+      renderRestokSection();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
