@@ -210,13 +210,45 @@
              TAB 1: DASHBOARD UTAMA
              ========================================================= -->
         <section id="tab-dashboard" class="space-y-6">
+
+          <!-- Filter Periode Dashboard (Hari Ini, Minggu Ini, Bulan Ini, Custom Tanggal) -->
+          <div class="bg-white rounded-2xl p-4 border border-[#e2e8f0] shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider mr-1 flex items-center gap-1.5">
+                <i data-lucide="calendar-range" class="w-4 h-4 text-[#1565c0]"></i> Periode:
+              </span>
+              <button type="button" onclick="setDashboardPeriod('TODAY')" data-period="TODAY" class="dash-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#1565c0] text-white transition-all cursor-pointer">
+                Hari Ini
+              </button>
+              <button type="button" onclick="setDashboardPeriod('WEEK')" data-period="WEEK" class="dash-period-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer">
+                Minggu Ini
+              </button>
+              <button type="button" onclick="setDashboardPeriod('MONTH')" data-period="MONTH" class="dash-period-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer">
+                Bulan Ini
+              </button>
+              <button type="button" onclick="setDashboardPeriod('CUSTOM')" data-period="CUSTOM" class="dash-period-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer">
+                Custom Tanggal
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div id="dashCustomDateInputs" class="hidden flex items-center gap-2">
+                <input type="date" id="dashStartDate" onchange="updateDashboardAnalytics()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1565c0]">
+                <span class="text-xs text-slate-400 font-bold">s/d</span>
+                <input type="date" id="dashEndDate" onchange="updateDashboardAnalytics()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1565c0]">
+              </div>
+              <span id="dashPeriodLabelBadge" class="px-3 py-1.5 rounded-xl bg-royal-50 text-[#1565c0] border border-royal-100 text-xs font-bold">
+                Hari Ini
+              </span>
+            </div>
+          </div>
           
           <!-- 5 Kartu KPI Utama -->
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-            <!-- KPI 1: Unit Masuk Hari Ini -->
+            <!-- KPI 1: Unit Masuk Periode -->
             <div class="bg-white rounded-2xl p-5 border border-[#e2e8f0] shadow-xs hover:shadow-md transition-shadow">
               <div class="flex items-center justify-between mb-3">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Unit Masuk Hari Ini</span>
+                <span id="kpiUnitsTitle" class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Unit Masuk Hari Ini</span>
                 <div class="w-9 h-9 rounded-xl bg-blue-50 text-[#1565c0] flex items-center justify-center">
                   <i data-lucide="inbox" class="w-5 h-5"></i>
                 </div>
@@ -258,10 +290,10 @@
               <p class="text-xs text-slate-400 mt-1.5">Menunggu diambil pelanggan</p>
             </div>
 
-            <!-- KPI 4: Total Omzet Hari Ini -->
+            <!-- KPI 4: Total Omzet Periode -->
             <div class="bg-white rounded-2xl p-5 border border-[#e2e8f0] shadow-xs hover:shadow-md transition-shadow">
               <div class="flex items-center justify-between mb-3">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Omzet Hari Ini</span>
+                <span id="kpiRevenueTitle" class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Omzet Hari Ini</span>
                 <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                   <i data-lucide="wallet" class="w-5 h-5"></i>
                 </div>
@@ -272,10 +304,10 @@
               <p class="text-xs text-slate-400 mt-1.5" id="kpiRevenueBreakdown">Servis & Penjualan LCD</p>
             </div>
 
-            <!-- KPI 5: Keuntungan Bersih Hari Ini -->
+            <!-- KPI 5: Keuntungan Bersih Periode -->
             <div class="bg-gradient-to-br from-[#1565c0] to-[#0d47a1] rounded-2xl p-5 text-white shadow-md shadow-blue-900/15">
               <div class="flex items-center justify-between mb-3">
-                <span class="text-xs font-semibold text-blue-100 uppercase tracking-wider">Profit Bersih Hari Ini</span>
+                <span id="kpiProfitTitle" class="text-xs font-semibold text-blue-100 uppercase tracking-wider">Profit Bersih Hari Ini</span>
                 <div class="w-9 h-9 rounded-xl bg-white/15 text-white flex items-center justify-center">
                   <i data-lucide="trending-up" class="w-5 h-5"></i>
                 </div>
@@ -1440,7 +1472,8 @@ function getRowsData(sheet) {
       filters: {
         serviceStatus: 'ALL',
         lcdBrand: 'ALL',
-        restokMode: 'EXISTING'
+        restokMode: 'EXISTING',
+        dashboardPeriod: 'TODAY'
       }
     };
 
@@ -1619,27 +1652,29 @@ function getRowsData(sheet) {
     // =========================================================================
     function switchTab(tabName) {
       ['dashboard', 'service', 'lcd', 'restok', 'settings'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.add('hidden');
+        const tabEl = document.getElementById(`tab-${t}`);
+        if (tabEl) tabEl.classList.add('hidden');
         const navBtn = document.getElementById(`nav-${t}`);
         if (navBtn) {
           navBtn.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all border border-transparent cursor-pointer';
         }
       });
 
-      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      const targetTab = document.getElementById(`tab-${tabName}`);
+      if (targetTab) targetTab.classList.remove('hidden');
       const activeNav = document.getElementById(`nav-${tabName}`);
       if (activeNav) {
         activeNav.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold transition-all bg-royal-50 text-[#1565c0] border border-royal-100 cursor-pointer';
       }
 
       const titles = {
-        dashboard: 'Dashboard Utama & Ringkasan Harian',
+        dashboard: 'Dashboard Utama & Ringkasan Penjualan',
         service: 'Antrean & Manajemen Data Servis HP',
         lcd: 'Kasir & Penjualan Stok LCD (Live)',
-        restok: 'Belanja Barang & Restok Katalog LCD',
+        restok: 'Belanja Stok & Tambah Produk LCD',
         settings: 'Pengaturan & Integrasi Google Sheets'
       };
-      document.getElementById('pageTitle').textContent = titles[tabName];
+      document.getElementById('pageTitle').textContent = titles[tabName] || 'Dashboard Utama';
 
       if (tabName === 'dashboard') updateDashboardAnalytics();
       if (tabName === 'service') renderServicesTable();
@@ -1647,9 +1682,7 @@ function getRowsData(sheet) {
         renderLcdCatalog();
         renderLcdCart();
       }
-      if (tabName === 'restok') {
-        renderRestokSection();
-      }
+      if (tabName === 'restok') renderRestokSection();
     }
 
     // =========================================================================
@@ -1821,10 +1854,7 @@ function getRowsData(sheet) {
 
     async function pushToGoogleSheets(payload) {
       const url = appState.settings.webAppUrl.trim();
-      if (!url) {
-        showToast('Web App URL belum diisi. Perubahan hanya tersimpan lokal.', 'error');
-        return;
-      }
+      if (!url) return;
 
       try {
         await fetch(url, {
@@ -1835,7 +1865,7 @@ function getRowsData(sheet) {
         });
         setTimeout(() => {
           syncWithGoogleSheets(false);
-        }, 3200);
+        }, 1600);
       } catch (e) {
         console.error('POST Error:', e);
         showToast('Gagal mengirim perubahan ke Google Sheets.', 'error');
@@ -1867,39 +1897,135 @@ function getRowsData(sheet) {
     // =========================================================================
     // 6. DASHBOARD ANALYTICS & CHART.JS
     // =========================================================================
+    function setDashboardPeriod(period) {
+      appState.filters.dashboardPeriod = period;
+      document.querySelectorAll('.dash-period-btn').forEach(btn => {
+        if (btn.dataset.period === period) {
+          btn.className = 'dash-period-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#1565c0] text-white transition-all cursor-pointer';
+        } else {
+          btn.className = 'dash-period-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer';
+        }
+      });
+
+      const customBox = document.getElementById('dashCustomDateInputs');
+      if (customBox) {
+        if (period === 'CUSTOM') {
+          customBox.classList.remove('hidden');
+          const startEl = document.getElementById('dashStartDate');
+          const endEl = document.getElementById('dashEndDate');
+          if (startEl && !startEl.value) startEl.value = getPastDateString(6);
+          if (endEl && !endEl.value) endEl.value = getTodayDateString();
+        } else {
+          customBox.classList.add('hidden');
+        }
+      }
+
+      updateDashboardAnalytics();
+    }
+
+    function getDashboardDateRange() {
+      const now = new Date();
+      const todayStr = formatLocalYMD(now);
+      const period = appState.filters.dashboardPeriod || 'TODAY';
+
+      if (period === 'TODAY') {
+        return {
+          start: todayStr,
+          end: todayStr,
+          shortTitle: 'Hari Ini',
+          badgeText: `Hari Ini (${todayStr})`
+        };
+      }
+
+      if (period === 'WEEK') {
+        const dayOfWeek = now.getDay(); // 0 = Minggu, 1 = Senin, ...
+        const diffToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+        const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMonday);
+        const startStr = formatLocalYMD(monday);
+        return {
+          start: startStr,
+          end: todayStr,
+          shortTitle: 'Minggu Ini',
+          badgeText: `Minggu Ini (${startStr} s/d ${todayStr})`
+        };
+      }
+
+      if (period === 'MONTH') {
+        const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+        const startStr = formatLocalYMD(firstDay);
+        const monthName = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+        return {
+          start: startStr,
+          end: todayStr,
+          shortTitle: 'Bulan Ini',
+          badgeText: `Bulan Ini (${monthName})`
+        };
+      }
+
+      // CUSTOM
+      let startVal = document.getElementById('dashStartDate')?.value || todayStr;
+      let endVal = document.getElementById('dashEndDate')?.value || todayStr;
+      if (startVal > endVal) {
+        const tmp = startVal;
+        startVal = endVal;
+        endVal = tmp;
+      }
+      return {
+        start: startVal,
+        end: endVal,
+        shortTitle: 'Periode Custom',
+        badgeText: `${startVal} s/d ${endVal}`
+      };
+    }
+
     function updateDashboardAnalytics() {
-      const today = getTodayDateString();
+      const range = getDashboardDateRange();
       const services = appState.services;
       const lcdSales = appState.lcdSales;
 
-      const todayServices = services.filter(s => s.date === today && s.status !== 'Batal');
+      const isWithinRange = (dateStr) => {
+        const norm = normalizeDateString(dateStr);
+        return norm >= range.start && norm <= range.end;
+      };
+
+      const periodServices = services.filter(s => isWithinRange(s.date) && s.status !== 'Batal');
       const waitingServices = services.filter(s => s.status === 'Menunggu');
       const inProgressServices = services.filter(s => s.status === 'Sedang Diproses');
       const readyServices = services.filter(s => s.status === 'Siap Diambil');
       const doneServices = services.filter(s => s.status === 'Diambil' || s.status === 'Selesai');
 
-      const todayServiceRev = todayServices.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
-      const todayServiceProfit = todayServices.reduce((sum, s) => sum + (Number(s.profit) || 0), 0);
+      const periodServiceRev = periodServices.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+      const periodServiceProfit = periodServices.reduce((sum, s) => sum + (Number(s.profit) || 0), 0);
 
-      const todayLcdSales = lcdSales.filter(o => o.date === today);
-      const todayLcdRev = todayLcdSales.reduce((sum, o) => sum + (Number(o.totalSell) || 0), 0);
-      const todayLcdProfit = todayLcdSales.reduce((sum, o) => sum + (Number(o.profit) || 0), 0);
+      const periodLcdSales = lcdSales.filter(o => isWithinRange(o.date));
+      const periodLcdRev = periodLcdSales.reduce((sum, o) => sum + (Number(o.totalSell) || 0), 0);
+      const periodLcdProfit = periodLcdSales.reduce((sum, o) => sum + (Number(o.profit) || 0), 0);
 
-      const totalTodayRevenue = todayServiceRev + todayLcdRev;
-      const totalTodayProfit = todayServiceProfit + todayLcdProfit;
+      const totalPeriodRevenue = periodServiceRev + periodLcdRev;
+      const totalPeriodProfit = periodServiceProfit + periodLcdProfit;
 
       const allServiceProfit = services.filter(s => s.status !== 'Batal').reduce((sum, s) => sum + (Number(s.profit) || 0), 0);
       const allLcdProfit = lcdSales.reduce((sum, o) => sum + (Number(o.profit) || 0), 0);
 
-      document.getElementById('kpiTodayUnits').textContent = todayServices.length;
-      document.getElementById('kpiTotalAllUnits').textContent = `Total database: ${services.length} unit`;
+      const badgeEl = document.getElementById('dashPeriodLabelBadge');
+      if (badgeEl) badgeEl.textContent = range.badgeText;
+
+      const unitsTitleEl = document.getElementById('kpiUnitsTitle');
+      const revTitleEl = document.getElementById('kpiRevenueTitle');
+      const profTitleEl = document.getElementById('kpiProfitTitle');
+      if (unitsTitleEl) unitsTitleEl.textContent = `Unit Masuk (${range.shortTitle})`;
+      if (revTitleEl) revTitleEl.textContent = `Omzet (${range.shortTitle})`;
+      if (profTitleEl) profTitleEl.textContent = `Profit Bersih (${range.shortTitle})`;
+
+      document.getElementById('kpiTodayUnits').textContent = periodServices.length;
+      document.getElementById('kpiTotalAllUnits').textContent = `Order LCD periode ini: ${periodLcdSales.length} trx • Total DB: ${services.length} unit`;
       document.getElementById('kpiInProgress').textContent = inProgressServices.length;
       document.getElementById('kpiWaitingCount').textContent = `Menunggu antrean: ${waitingServices.length} unit`;
       document.getElementById('kpiReadyPickup').textContent = readyServices.length;
-      document.getElementById('kpiTodayRevenue').textContent = formatRupiah(totalTodayRevenue);
-      document.getElementById('kpiRevenueBreakdown').textContent = `Servis: ${formatRupiah(todayServiceRev)} • LCD: ${formatRupiah(todayLcdRev)}`;
-      document.getElementById('kpiTodayProfit').textContent = formatRupiah(totalTodayProfit);
-      document.getElementById('kpiAllTimeProfit').textContent = `Akumulasi profit: ${formatRupiah(allServiceProfit + allLcdProfit)}`;
+      document.getElementById('kpiTodayRevenue').textContent = formatRupiah(totalPeriodRevenue);
+      document.getElementById('kpiRevenueBreakdown').textContent = `Servis: ${formatRupiah(periodServiceRev)} • LCD: ${formatRupiah(periodLcdRev)}`;
+      document.getElementById('kpiTodayProfit').textContent = formatRupiah(totalPeriodProfit);
+      document.getElementById('kpiAllTimeProfit').textContent = `Akumulasi profit semua: ${formatRupiah(allServiceProfit + allLcdProfit)}`;
 
       const activeCount = waitingServices.length + inProgressServices.length + readyServices.length;
       document.getElementById('sidebarActiveServiceBadge').textContent = activeCount;
